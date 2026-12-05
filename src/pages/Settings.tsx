@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { DEFAULT_PROFILE, mgdlToMmol, type GlucoseUnit, type KetoneType, type Profile } from '../engine';
-import { ChoiceGroup, Field, InputWithSuffix } from '../components/Form';
+import {
+  DEFAULT_PROFILE,
+  RULE_VERSION,
+  mgdlToMmol,
+  type GlucoseUnit,
+  type KetoneType,
+  type Profile,
+} from '../engine';
+import { ChoiceGroup, Field, InputWithSuffix, SwitchRow } from '../components/Form';
 import { AGE_OPTIONS, DOSE_BASIS_OPTIONS, REGIMEN_OPTIONS } from '../content/profile';
 import { convertIsfText, isfTextFor, parseDecimal } from '../lib/profile';
 import { Icon } from '../components/Icon';
@@ -9,6 +16,7 @@ import {
   LOG_LIMIT,
   clearAllData,
   exportData,
+  formatLogDate,
   getStorageEstimate,
   importData,
   loadLogs,
@@ -16,6 +24,16 @@ import {
   requestPersistentStorage,
   saveProfile,
 } from '../lib/storage';
+import {
+  buildDiagnosticsText,
+  getAppDiagnostics,
+  runEngineSelfTest,
+  type AppDiagnostics,
+  type SelfTestResult,
+} from '../lib/diagnostics';
+import { loadPreferences, updatePreferences, type Preferences } from '../lib/preferences';
+import { SOURCES_VERIFIED_AT, sourcesAreStale } from '../content/protocol';
+import { copyText } from '../lib/summary';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -65,6 +83,11 @@ export function Settings() {
   const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
   const [importMessage, setImportMessage] = useState<Status | null>(null);
+  const [importRepairs, setImportRepairs] = useState<string[]>([]);
+  const [prefs, setPrefs] = useState<Preferences>(() => loadPreferences());
+  const [diagnostics, setDiagnostics] = useState<AppDiagnostics>(() => getAppDiagnostics());
+  const [selfTest, setSelfTest] = useState<SelfTestResult | null>(null);
+  const [diagMessage, setDiagMessage] = useState<Status | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const online = useOnline();
 
@@ -200,11 +223,43 @@ export function Settings() {
       tone: outcome.ok ? 'success' : 'error',
       text: outcome.message,
     });
+    setImportRepairs(outcome.repairs ?? []);
     if (outcome.ok) {
       applyToForm(loadProfile());
       setLogCount(loadLogs().length);
+      setDiagnostics(getAppDiagnostics());
       setStatus(null);
     }
+  };
+
+  const setPreference = (patch: Partial<Preferences>) => setPrefs(updatePreferences(patch));
+
+  const refreshDiagnostics = () => {
+    setDiagnostics(getAppDiagnostics());
+    setDiagMessage({ tone: 'success', text: 'Diagnostics refreshed from this device.' });
+  };
+
+  const handleSelfTest = () => {
+    const result = runEngineSelfTest();
+    setSelfTest(result);
+    setDiagnostics(getAppDiagnostics());
+    setDiagMessage({
+      tone: result.failures.length === 0 ? 'success' : 'error',
+      text:
+        result.failures.length === 0
+          ? `Self-test passed: ${result.passed}/${result.total} golden cases.`
+          : `Self-test failed: ${result.failures.length} of ${result.total} cases.`,
+    });
+  };
+
+  const copyDiagnostics = async () => {
+    const ok = await copyText(buildDiagnosticsText(getAppDiagnostics(), selfTest));
+    setDiagMessage({
+      tone: ok ? 'success' : 'error',
+      text: ok
+        ? 'Diagnostics copied. It contains counts and status flags, not readings or personal details.'
+        : 'Could not copy diagnostics in this browser.',
+    });
   };
 
   const clearData = () => {
@@ -455,6 +510,9 @@ export function Settings() {
               <button type="button" className="btn btn-secondary" onClick={exportPlan}>
                 <Icon name="download" size={17} /> Export JSON
               </button>
+              <a href="#/handover" className="btn btn-secondary">
+                <Icon name="printer" size={17} /> School / carer handover
+              </a>
               <button type="button" className="btn btn-secondary" onClick={() => fileInput.current?.click()}>
                 <Icon name="upload" size={17} /> Import backup
               </button>
@@ -483,6 +541,16 @@ export function Settings() {
                 <Icon name={importMessage.tone === 'success' ? 'check' : 'alert'} size={16} />{' '}
                 {importMessage.text}
               </p>
+            )}
+            {importMessage?.tone === 'success' && importRepairs.length > 0 && (
+              <div className="import-repairs">
+                <strong>Values adjusted during import</strong>
+                <ul>
+                  {importRepairs.map((repair) => (
+                    <li key={repair}>{repair}</li>
+                  ))}
+                </ul>
+              </div>
             )}
           </section>
 
@@ -537,6 +605,101 @@ export function Settings() {
               </button>
             </div>
           </section>
+
+          <section className="panel settings-card">
+            <div className="panel-head">
+              <div>
+                <span className="panel-kicker">Diagnostics</span>
+                <h2>Check this device</h2>
+              </div>
+              <span className="panel-icon is-blue">
+                <Icon name="activity" size={22} />
+              </span>
+            </div>
+            <dl className="about-list">
+              <div>
+                <dt>Storage</dt>
+                <dd>{diagnostics.storageAvailable ? 'Available' : 'Unavailable'}</dd>
+              </div>
+              <div>
+                <dt>Checks stored</dt>
+                <dd>
+                  {diagnostics.logCount} of {diagnostics.logLimit}
+                </dd>
+              </div>
+              <div>
+                <dt>Highest recorded count</dt>
+                <dd>{diagnostics.watermark}</dd>
+              </div>
+              <div>
+                <dt>Possible data loss</dt>
+                <dd>
+                  {diagnostics.possibleLoss > 0
+                    ? `${diagnostics.possibleLoss} check${diagnostics.possibleLoss === 1 ? '' : 's'} missing`
+                    : 'None detected'}
+                </dd>
+              </div>
+              <div>
+                <dt>Last local write</dt>
+                <dd>{diagnostics.lastSavedAt ? formatLogDate(diagnostics.lastSavedAt) : 'Not recorded'}</dd>
+              </div>
+              <div>
+                <dt>Service worker</dt>
+                <dd>{diagnostics.serviceWorker ?? 'Not supported'}</dd>
+              </div>
+              <div>
+                <dt>Corrupted keys</dt>
+                <dd>{diagnostics.corrupted.length > 0 ? diagnostics.corrupted.join(', ') : 'None'}</dd>
+              </div>
+              <div>
+                <dt>Rule engine</dt>
+                <dd>v{diagnostics.ruleVersion}</dd>
+              </div>
+            </dl>
+            {diagnostics.corrupted.length > 0 && (
+              <p className="settings-status is-error" role="alert">
+                <Icon name="alert" size={16} /> A stored value is corrupted. Export what loads, then
+                re-import a known-good backup; do not clear data until you have done that.
+              </p>
+            )}
+            {selfTest && (
+              <div className="self-test-result" role="status">
+                <strong>
+                  Engine self-test: {selfTest.passed}/{selfTest.total} golden cases passed
+                </strong>
+                {selfTest.failures.length > 0 && (
+                  <ul>
+                    {selfTest.failures.map((failure) => (
+                      <li key={failure.id}>
+                        {failure.id} — {failure.title}: {failure.failures.join('; ')}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+            {diagMessage && (
+              <p className={`settings-status is-${diagMessage.tone}`} role="status">
+                <Icon name={diagMessage.tone === 'success' ? 'check' : 'alert'} size={16} />{' '}
+                {diagMessage.text}
+              </p>
+            )}
+            <div className="data-actions">
+              <button type="button" className="btn btn-secondary btn-small" onClick={refreshDiagnostics}>
+                <Icon name="refresh" size={16} /> Refresh
+              </button>
+              <button type="button" className="btn btn-secondary btn-small" onClick={handleSelfTest}>
+                <Icon name="shieldCheck" size={16} /> Run self-test
+              </button>
+              <button type="button" className="btn btn-secondary btn-small" onClick={() => void copyDiagnostics()}>
+                <Icon name="copy" size={16} /> Copy diagnostics
+              </button>
+            </div>
+            <p className="panel-note">
+              Diagnostics stay on this device. The copied text contains counts and status flags only —
+              no glucose, ketone or contact details.
+            </p>
+          </section>
         </div>
 
         <div className="settings-side">
@@ -577,6 +740,36 @@ export function Settings() {
           <section className="panel settings-card">
             <div className="panel-head">
               <div>
+                <span className="panel-kicker">Reminders</span>
+                <h2>Recheck alarm and focus</h2>
+              </div>
+              <span className="panel-icon is-amber">
+                <Icon name="clock" size={22} />
+              </span>
+            </div>
+            <div className="preference-list">
+              <SwitchRow
+                checked={prefs.recheckAlerts}
+                onChange={(checked) => setPreference({ recheckAlerts: checked })}
+                label="Recheck alarm"
+                hint="When a recheck is due, ask the browser to show a local notification. No push service is used."
+              />
+              <SwitchRow
+                checked={prefs.focusMode}
+                onChange={(checked) => setPreference({ focusMode: checked })}
+                label="Start results in 3 a.m. mode"
+                hint="Shows the dose, the next check and the safety essentials only. You can switch back on any result."
+              />
+            </div>
+            <p className="panel-note">
+              The alarm is best effort. Browsers may block notifications, and a closed tab cannot alert
+              you — keep the recheck time visible on the result screen.
+            </p>
+          </section>
+
+          <section className="panel settings-card">
+            <div className="panel-head">
+              <div>
                 <span className="panel-kicker">About</span>
                 <h2>Version & scope</h2>
               </div>
@@ -587,7 +780,7 @@ export function Settings() {
             <dl className="about-list">
               <div>
                 <dt>Rule engine</dt>
-                <dd>v1.1.0</dd>
+                <dd>v{RULE_VERSION}</dd>
               </div>
               <div>
                 <dt>Clinical review</dt>
@@ -598,10 +791,20 @@ export function Settings() {
                 <dd>ISPAD 2022 · NHS/ACDC · NICE NG18</dd>
               </div>
               <div>
+                <dt>Sources verified</dt>
+                <dd>{SOURCES_VERIFIED_AT}</dd>
+              </div>
+              <div>
                 <dt>Scope</dt>
                 <dd>Type 1 diabetes sick-day support</dd>
               </div>
             </dl>
+            {sourcesAreStale() && (
+              <p className="settings-status is-error" role="alert">
+                <Icon name="alert" size={16} /> The source check is older than its review window.
+                Re-check the guidance before relying on this plan.
+              </p>
+            )}
             <p className="panel-note">
               Educational decision support only. Not a regulated medical device and not affiliated
               with ISPAD, the NHS or NICE.

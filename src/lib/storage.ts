@@ -4,6 +4,7 @@ import {
   type Profile,
   type Triage,
 } from '../engine';
+import { validateExportBundle } from './importValidation';
 
 const PREFIX = 'sokerishield.';
 export const LOG_LIMIT = 200;
@@ -13,7 +14,11 @@ const KEYS = {
   lastResult: `${PREFIX}last-result.v1`,
   activeCheck: `${PREFIX}active-check.v1`,
   draft: `${PREFIX}draft.v1`,
+  lastDose: `${PREFIX}last-dose.v1`,
+  meta: `${PREFIX}meta.v1`,
 } as const;
+
+export const STORAGE_KEYS = KEYS;
 
 export const STORAGE_EVENT = 'sokerishield:storage';
 
@@ -26,6 +31,8 @@ export interface LogEntry {
   ketoneLabel: string;
   doseUnitsHigh: number | null;
   result: AssessmentResult;
+  /** Whether the caregiver confirmed giving the planned dose. Undefined = not recorded. */
+  doseGiven?: boolean | null;
 }
 
 export interface ActiveCheck {
@@ -81,8 +88,72 @@ export function loadLogs(): LogEntry[] {
   return Array.isArray(stored) ? stored.filter((entry) => entry && entry.result) : [];
 }
 
+export interface StorageMeta {
+  schema: number;
+  maxLogCount: number;
+  lastSavedAt: string | null;
+}
+
+export function loadMeta(): StorageMeta {
+  const stored = readJson<Partial<StorageMeta>>(KEYS.meta, {});
+  return {
+    schema: 1,
+    maxLogCount: typeof stored.maxLogCount === 'number' ? stored.maxLogCount : 0,
+    lastSavedAt: typeof stored.lastSavedAt === 'string' ? stored.lastSavedAt : null,
+  };
+}
+
 export function saveLogs(entries: LogEntry[]): boolean {
-  return writeJson(KEYS.logs, entries.slice(0, LOG_LIMIT));
+  const trimmed = entries.slice(0, LOG_LIMIT);
+  const ok = writeJson(KEYS.logs, trimmed);
+  if (ok) {
+    const meta = loadMeta();
+    writeJson(KEYS.meta, {
+      schema: 1,
+      maxLogCount: Math.max(meta.maxLogCount, trimmed.length),
+      lastSavedAt: new Date().toISOString(),
+    } satisfies StorageMeta);
+  }
+  return ok;
+}
+
+export interface LastDose {
+  at: string;
+  unitsHigh: number | null;
+}
+
+/**
+ * Records whether the caregiver confirmed giving a planned dose. This is a
+ * local record only: it never changes triage or the rule engine's dose.
+ */
+export function recordDoseGiven(createdAt: string, given: boolean): boolean {
+  const logs = loadLogs();
+  const index = logs.findIndex((entry) => entry.createdAt === createdAt);
+  if (index < 0) return false;
+  logs[index] = { ...logs[index], doseGiven: given };
+  const ok = saveLogs(logs);
+  if (ok && given) {
+    writeJson(KEYS.lastDose, {
+      at: new Date().toISOString(),
+      unitsHigh: logs[index].doseUnitsHigh,
+    } satisfies LastDose);
+  }
+  return ok;
+}
+
+export function loadDoseRecord(createdAt: string): boolean | null {
+  const entry = loadLogs().find((item) => item.createdAt === createdAt);
+  return entry?.doseGiven ?? null;
+}
+
+export function loadLastDose(): LastDose | null {
+  const stored = readJson<Partial<LastDose> | null>(KEYS.lastDose, null);
+  if (!stored || typeof stored.at !== 'string') return null;
+  if (!Number.isFinite(new Date(stored.at).getTime())) return null;
+  return {
+    at: stored.at,
+    unitsHigh: typeof stored.unitsHigh === 'number' ? stored.unitsHigh : null,
+  };
 }
 
 export function addLog(result: AssessmentResult): { entry: LogEntry; saved: boolean } {
@@ -184,19 +255,28 @@ export function exportData(): string {
   return JSON.stringify(bundle, null, 2);
 }
 
-export function importData(raw: string): { ok: boolean; message: string } {
+export function importData(raw: string): { ok: boolean; message: string; repairs?: string[] } {
+  let parsed: unknown;
   try {
-    const parsed = JSON.parse(raw) as Partial<ExportBundle>;
-    if (parsed.app !== 'SokeriShield' || !Array.isArray(parsed.logs) || !parsed.profile) {
-      return { ok: false, message: 'This file is not a SokeriShield export.' };
-    }
-    saveProfile({ ...DEFAULT_PROFILE, ...parsed.profile });
-    const validLogs = parsed.logs.filter((entry) => entry && entry.result && entry.createdAt);
-    saveLogs(validLogs);
-    return { ok: true, message: `Imported profile and ${validLogs.length} check${validLogs.length === 1 ? '' : 's'}.` };
+    parsed = JSON.parse(raw);
   } catch {
     return { ok: false, message: 'Could not read that file. Choose a SokeriShield JSON export.' };
   }
+
+  const outcome = validateExportBundle(parsed);
+  if (!outcome.ok || !outcome.profile) {
+    return { ok: false, message: outcome.message };
+  }
+
+  const profileSaved = saveProfile(outcome.profile);
+  const logsSaved = saveLogs(outcome.logs);
+  if (!profileSaved || !logsSaved) {
+    return {
+      ok: false,
+      message: 'The file is valid but could not be saved — browser storage is unavailable or full.',
+    };
+  }
+  return { ok: true, message: outcome.message, repairs: outcome.repairs };
 }
 
 export async function requestPersistentStorage(): Promise<boolean> {

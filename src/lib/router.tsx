@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-export type Route = 'home' | 'assess' | 'log' | 'learn' | 'settings';
+export type Route = 'home' | 'assess' | 'log' | 'learn' | 'settings' | 'handover';
 
 const ROUTES: Record<string, Route> = {
   '/': 'home',
@@ -8,6 +8,7 @@ const ROUTES: Record<string, Route> = {
   '/log': 'log',
   '/learn': 'learn',
   '/settings': 'settings',
+  '/handover': 'handover',
 };
 
 export function routeFromHash(hash: string): Route {
@@ -35,7 +36,9 @@ export function useRoute(): Route {
   return route;
 }
 
-export function navigate(path: '/' | '/assess' | '/log' | '/learn' | '/settings'): void {
+export function navigate(
+  path: '/' | '/assess' | '/log' | '/learn' | '/settings' | '/handover',
+): void {
   window.location.hash = path;
 }
 

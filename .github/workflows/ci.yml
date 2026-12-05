@@ -29,6 +29,9 @@ jobs:
       - name: Typecheck
         run: npm run check
 
+      - name: Check clinical source metadata
+        run: npm run check:sources
+
       - name: Run tests
         run: npm test
 

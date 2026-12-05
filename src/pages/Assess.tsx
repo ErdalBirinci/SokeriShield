@@ -37,7 +37,8 @@ import {
   saveProfile,
 } from '../lib/storage';
 import { convertIsfText, isfTextFor, parseDecimal } from '../lib/profile';
-import { minutesSinceClock } from '../lib/insulinTime';
+import { clockTimeNow, minutesSinceClock } from '../lib/insulinTime';
+import { recentEpisodeContext } from '../lib/episodeHistory';
 
 const STEP_LABELS = ['Your plan', 'Readings', 'Symptoms'];
 
@@ -75,6 +76,7 @@ export function Assess() {
   const [step, setStep] = useState(() => (draft ? Math.min(Math.max(draft.step, 0), 2) : 0));
   const [lastResult, setLastResult] = useState<AssessmentResult | null>(() => loadLastResult());
   const [issues, setIssues] = useState<ValidationIssue[]>([]);
+  const [history] = useState(() => recentEpisodeContext());
 
   const [ageBand, setAgeBand] = useState(profile.ageBand);
   const [regimen, setRegimen] = useState(profile.regimen);
@@ -86,6 +88,12 @@ export function Assess() {
   const [glucoseText, setGlucoseText] = useState(draft?.glucose ?? '');
   const [ketoneType, setKetoneType] = useState<KetoneType>(draft?.ketoneType ?? profile.ketoneType);
   const [bloodKetoneText, setBloodKetoneText] = useState(draft?.bloodKetone ?? '');
+  const [previousKetoneText, setPreviousKetoneText] = useState(() =>
+    history.previousKetoneMmol !== null ? String(history.previousKetoneMmol) : '',
+  );
+  const [dosesGivenText, setDosesGivenText] = useState(() =>
+    String(Math.min(history.supplementalDosesGiven, 2)),
+  );
   const [urineKetone, setUrineKetone] = useState<UrineKetone | ''>(
     (draft?.urineKetone as UrineKetone) ?? '',
   );
@@ -93,7 +101,13 @@ export function Assess() {
 
   const [symptoms, setSymptoms] = useState<Symptoms>({ ...EMPTY_SYMPTOMS });
   const [basalGiven, setBasalGiven] = useState(true);
-  const [insulinTime, setInsulinTime] = useState('');
+  const [insulinTime, setInsulinTime] = useState(() => {
+    if (!history.lastConfirmedDoseAt) return '';
+    const at = new Date(history.lastConfirmedDoseAt);
+    if (!Number.isFinite(at.getTime())) return '';
+    if (Date.now() - at.getTime() > 24 * 60 * 60 * 1000) return '';
+    return clockTimeNow(at);
+  });
   const [cgmInUse, setCgmInUse] = useState(false);
   const [pending, setPending] = useState<PendingAssessment | null>(null);
   const [saveWarning, setSaveWarning] = useState(false);
@@ -225,6 +239,15 @@ export function Assess() {
     } else if (!urineKetone) {
       return { field: 'ketones', message: 'Choose the urine ketone result.' };
     }
+    if (ketoneType === 'blood' && previousKetoneText.trim()) {
+      const previous = parseDecimal(previousKetoneText);
+      if (previous === null || previous < 0 || previous > 8) {
+        return {
+          field: 'previousKetones',
+          message: 'Enter the previous blood ketone value between 0 and 8 mmol/L, or leave it blank.',
+        };
+      }
+    }
     return null;
   };
 
@@ -263,6 +286,7 @@ export function Assess() {
     const glucose = parseDecimal(glucoseText) ?? 0;
     const glucoseMmol = profile.glucoseUnit === 'mgdl' ? mgdlToMmol(glucose) : glucose;
     const bloodKetone = parseDecimal(bloodKetoneText);
+    const previousKetone = previousKetoneText.trim() ? parseDecimal(previousKetoneText) : null;
     const isf = parseDecimal(isfText);
 
     const nextProfile: Profile = {
@@ -287,6 +311,8 @@ export function Assess() {
       basalGiven,
       minutesSinceRapidInsulin: minutes,
       cgmInUse,
+      previousKetoneMmol: ketoneType === 'blood' ? previousKetone : null,
+      supplementalDosesGiven: Number(dosesGivenText),
     };
 
     const nextIssues = validateAssessment(input, nextProfile);
@@ -336,13 +362,20 @@ export function Assess() {
 
   const newCheck = () => {
     clearDraft();
+    const fresh = recentEpisodeContext();
     setGlucoseText('');
     setBloodKetoneText('');
     setUrineKetone('');
     setTrend('unknown');
     setSymptoms({ ...EMPTY_SYMPTOMS });
     setBasalGiven(true);
-    setInsulinTime('');
+    setPreviousKetoneText(
+      fresh.previousKetoneMmol !== null ? String(fresh.previousKetoneMmol) : '',
+    );
+    setDosesGivenText(String(Math.min(fresh.supplementalDosesGiven, 2)));
+    setInsulinTime(
+      fresh.lastConfirmedDoseAt ? clockTimeNow(new Date(fresh.lastConfirmedDoseAt)) : '',
+    );
     setCgmInUse(false);
     setPending(null);
     setSaveWarning(false);
@@ -682,6 +715,7 @@ export function Assess() {
                 </Field>
 
                 {ketoneType === 'blood' ? (
+                  <>
                   <Field
                     label="Blood ketones"
                     htmlFor="blood-ketone"
@@ -700,6 +734,30 @@ export function Assess() {
                       invalid={Boolean(errorFor('ketones'))}
                     />
                   </Field>
+                  <Field
+                    label="Previous blood ketones"
+                    htmlFor="previous-ketones"
+                    optional
+                    hint={
+                      history.previousAt
+                        ? `Auto-filled from the last check on ${formatDateTime(history.previousAt)}. Used to show whether ketones are falling.`
+                        : 'Optional. Used to show whether ketones are falling since the last check.'
+                    }
+                    error={errorFor('previousKetones')}
+                  >
+                    <InputWithSuffix
+                      id="previous-ketones"
+                      value={previousKetoneText}
+                      onChange={setPreviousKetoneText}
+                      suffix="mmol/L"
+                      placeholder="e.g. 1.4"
+                      min={0}
+                      max={8}
+                      step={0.1}
+                      invalid={Boolean(errorFor('previousKetones'))}
+                    />
+                  </Field>
+                  </>
                 ) : (
                   <Field label="Urine ketones" error={errorFor('ketones')}>
                     <ChoiceGroup
@@ -844,7 +902,11 @@ export function Assess() {
                       label="Time of last rapid-acting insulin"
                       htmlFor="insulin-time"
                       optional
-                      hint="Use the clock time. Leave blank if unknown. A 2-hour minimum applies between rapid-acting doses."
+                      hint={
+                        history.lastConfirmedDoseAt
+                          ? 'Auto-filled from your last confirmed dose. Change it if that is wrong; a 2-hour minimum applies between rapid-acting doses.'
+                          : 'Use the clock time. Leave blank if unknown. A 2-hour minimum applies between rapid-acting doses.'
+                      }
                       error={errorFor('insulin')}
                     >
                       <input
@@ -854,6 +916,23 @@ export function Assess() {
                         value={insulinTime}
                         onChange={(event) => setInsulinTime(event.target.value)}
                         aria-invalid={Boolean(errorFor('insulin')) || undefined}
+                      />
+                    </Field>
+                    <Field
+                      label="Supplemental doses already given"
+                      hint="Counts the checks from the last 12 hours. Two or more doses without falling ketones escalates the plan."
+                    >
+                      <ChoiceGroup
+                        name="doses-given"
+                        label="Supplemental doses already given"
+                        value={dosesGivenText}
+                        onChange={setDosesGivenText}
+                        columns={3}
+                        options={[
+                          { value: '0', label: 'None' },
+                          { value: '1', label: 'One' },
+                          { value: '2', label: 'Two or more' },
+                        ]}
                       />
                     </Field>
                   </div>
@@ -977,6 +1056,19 @@ export function Assess() {
               <div>
                 <dt>Ketones</dt>
                 <dd>{pendingKetone}</dd>
+              </div>
+              <div>
+                <dt>Previous ketones</dt>
+                <dd>
+                  {pending.input.previousKetoneMmol !== null &&
+                  pending.input.previousKetoneMmol !== undefined
+                    ? `${pending.input.previousKetoneMmol} mmol/L`
+                    : 'Not recorded'}
+                </dd>
+              </div>
+              <div>
+                <dt>Supplemental doses already given</dt>
+                <dd>{pending.input.supplementalDosesGiven ?? 0}</dd>
               </div>
               <div>
                 <dt>Trend</dt>

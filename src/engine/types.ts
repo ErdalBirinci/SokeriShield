@@ -5,6 +5,7 @@ export type GlucoseUnit = 'mmol' | 'mgdl';
 export type KetoneType = 'blood' | 'urine';
 export type UrineKetone = 'negative' | 'trace' | 'small' | 'moderate' | 'large';
 export type GlucoseTrend = 'falling' | 'steady' | 'rising' | 'unknown';
+export type KetoneTrend = 'falling' | 'steady' | 'rising' | 'unknown';
 
 export type Triage = 'stable' | 'caution' | 'urgent' | 'emergency';
 export type KetoneBand = 'normal' | 'mild' | 'moderate' | 'high' | 'critical';
@@ -50,6 +51,10 @@ export interface AssessmentInput {
   /** Minutes since the last rapid-acting insulin dose, if known. */
   minutesSinceRapidInsulin: number | null;
   cgmInUse: boolean;
+  /** Previous blood-ketone reading in this illness episode, if the caregiver recorded it. */
+  previousKetoneMmol?: number | null;
+  /** Supplemental rapid-acting doses already given in this illness episode. */
+  supplementalDosesGiven?: number;
 }
 
 export interface DosePlan {
@@ -128,6 +133,10 @@ export interface AssessmentResult {
   ketoneLabel: string;
   ketoneMmol: number;
   ketoneDisplay: string;
+  /** Direction of blood ketones since the previous check, when both readings exist. */
+  ketoneTrend: KetoneTrend;
+  /** Raised ketones that have not fallen after two supplemental doses. */
+  ketonesNotFalling: boolean;
   glucoseDisplay: string;
   dose: DosePlan;
   fluids: FluidPlan;

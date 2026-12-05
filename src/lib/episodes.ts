@@ -43,7 +43,11 @@ export function groupEpisodes(logs: LogEntry[], gapHours = EPISODE_GAP_HOURS): E
     for (const entry of current) {
       triageCounts[entry.triage] += 1;
       maxKetone = Math.max(maxKetone, entry.ketoneMmol);
-      if (doseDisposition(entry.result.dose) === 'give') {
+      // Prefer the caregiver's record; older entries without one fall back to
+      // the generated "give" plan so historical totals do not disappear.
+      const given =
+        entry.doseGiven ?? (doseDisposition(entry.result.dose) === 'give');
+      if (given) {
         totalGivenUnits += entry.result.dose.unitsHigh ?? 0;
       }
     }

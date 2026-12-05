@@ -33,10 +33,16 @@ account, backend, analytics or cloud sync.
 - An estimated usual correction from an insulin sensitivity factor (ISF) when ketones are
   normal and glucose is high.
 - A 2-hour minimum between rapid-acting doses, including usual correction doses.
+- Ketone-trend escalation: raised ketones that have not fallen after two supplemental doses
+  become urgent and withhold further home dosing.
 - Emergency and urgent escalation for DKA warning signs.
 - Fluid volumes and glucose-appropriate fluid type.
 - Recheck timing, basal-insulin reminders and pump site-failure advice.
 - Local history, trend chart, JSON export/import and print/copy summaries.
+- A local dose record (“given / not given”), a school/carer handover sheet, a best-effort
+  recheck alarm and a reduced “3 a.m.” result view.
+- A fixed golden-case table, seeded property-based invariants, strict import validation and
+  on-device diagnostics with an engine self-test.
 
 **Non-goals**
 
@@ -53,7 +59,7 @@ account, backend, analytics or cloud sync.
 - Vite 6, React 19, TypeScript 5.8
 - Plain CSS, self-hosted Fontsource Inter and Fraunces
 - `vite-plugin-pwa` / Workbox service worker and web app manifest
-- Vitest for the deterministic rule engine
+- Vitest for the deterministic rule engine, golden cases and property-based invariants
 - Hash routing, no server-side rendering, no backend
 
 ## Commands
@@ -62,7 +68,9 @@ account, backend, analytics or cloud sync.
 npm ci            # install from the lockfile
 npm run dev       # local dev server (127.0.0.1:5173)
 npm run check     # TypeScript, no emit
-npm test          # Vitest rule-engine suite
+npm run check:sources        # validate source metadata offline (CI)
+npm run check:sources:online # also resolve DOIs and URLs (local, needs network)
+npm test          # Vitest suite: rules, golden cases, properties, storage
 npm run build     # typecheck + production build into dist/
 npm run preview   # serve the production build (127.0.0.1:4173)
 ```
@@ -80,21 +88,31 @@ src/
     rules.ts        deterministic triage, dose, actions, warnings and rationale
     fluids.ts       maintenance-fluid and fluid-type rules
     units.ts        glucose/dose/time formatting and rounding
+    goldenCases.ts  fixed review scenarios used by tests and the self-test
     rules.test.ts   rule-engine regression and boundary tests
+    goldenCases.test.ts  the traceability matrix as executable cases
+    properties.test.ts   seeded property-based safety invariants
   pages/
     Landing.tsx     marketing / explanation page
     Assess.tsx      three-step assessment wizard
     Log.tsx         local history and trend
     Learn.tsx       sick-day guide
-    Settings.tsx    profile, data, install and about
+    Settings.tsx    profile, data, diagnostics, install and about
+    Handover.tsx    printable school / carer handover sheet
   components/       result view, form controls, shell, status, chart, icons
   lib/
-    storage.ts      localStorage schema, export/import, persistence helpers
+    storage.ts      localStorage schema, export/import, dose records, watermark
+    importValidation.ts  schema and range checks for JSON backups
     summary.ts      copyable text summary
+    clinicianSummary.ts  episode summary with dose records
+    episodeHistory.ts    previous ketones and dose count for the form
+    handover.ts     handover-sheet content and text export
+    diagnostics.ts  local storage checks and engine self-test
+    preferences.ts  recheck alarm and focus-mode preferences
     profile.ts      shared profile parsing / ISF conversion
     insulinTime.ts  clock-time helper for the last rapid-acting dose
     router.tsx      hash router
-  content/          protocol and profile option content
+  content/          protocol, profile options and sources.json metadata
   styles/           global and app CSS
 ```
 
@@ -126,10 +144,16 @@ These are safety contracts, not preferences:
 9. **Determinism:** the same inputs and `now` produce the same result. Rule changes require
    tests and a traceability update in [`docs/clinical-review.md`](docs/clinical-review.md).
 10. **Versioned rules:** `RULE_VERSION` is stored with every result and log.
+11. **Ketones not falling:** raised ketones after two supplemental doses escalate to urgent and
+    withhold a further home dose until clinical advice. A 0.1 mmol/L change is the smallest
+    movement counted as falling or rising.
+12. **Dose records never change the plan:** “given / not given” is a local record only. It
+    never alters triage, dose or monitoring.
 
-The suite currently has **54 tests** covering bands, boundaries, dose arithmetic, rounding,
-2-hour holds and clock-time conversion, emergency/hypo overrides, pump and basal advice,
-fluids, validation and episode grouping.
+The suite covers bands, boundaries, dose arithmetic, rounding, 2-hour holds and clock-time
+conversion, emergency/hypo overrides, pump and basal advice, fluids, validation and episode
+grouping. It also runs a fixed golden-case table for every traceability row and seeded
+property-based checks over hundreds of generated inputs.
 
 ## Data and storage
 
@@ -142,6 +166,9 @@ Everything stays in the browser's `localStorage` under the `sokerishield.` prefi
 | `sokerishield.last-result.v1` | Last generated plan |
 | `sokerishield.active-check.v1` | Recheck banner state |
 | `sokerishield.draft.v1` | In-progress glucose/ketone values and step |
+| `sokerishield.last-dose.v1` | Last dose the caregiver confirmed as given |
+| `sokerishield.meta.v1` | Schema marker, highest log count and last write (data-loss check) |
+| `sokerishield.preferences.v1` | Local recheck-alarm and focus-mode preferences |
 
 No data is uploaded. Settings can export a JSON bundle, import one, or delete all local data.
 The app can request persistent storage from the browser; the browser may still evict data. A
@@ -171,10 +198,16 @@ airplane-mode testing are still required.
 - **No automated browser/E2E or accessibility suite.** The rule engine is unit-tested; the UI
   and PWA are checked manually.
 - **Source mapping is document-level.** Page/section-level citations and clinician acceptance
-  remain open.
+  remain open. `npm run check:sources` verifies metadata and link freshness, not clinical
+  agreement.
+- **The recheck alarm is best effort.** It relies on the browser Notification API; a closed tab
+  or a denied permission cannot alert the caregiver.
+- **The handover sheet is not a clinical document.** Blank lines are left for names; nothing
+  identifying is stored, and the sheet must be checked before it is handed over.
 - **Open clinical questions:** age-band effect on dosing, the fixed 7.0 mmol/L usual-correction
-  target, urine-ketone equivalents, the 0.2 U/kg / 20 U confirmation threshold, and under-5
-  guidance. See the clinical review document.
+  target, urine-ketone equivalents, the 0.2 U/kg / 20 U confirmation threshold, under-5
+  guidance, the ketone-trend epsilon and whether a third dose should be withheld. See the
+  clinical review document.
 - **No localization.** The product is English-only; do not add another language without an
   explicit product decision and clinical review of translated content.
 

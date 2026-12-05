@@ -10,7 +10,9 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "check:sources": "node scripts/check-sources.mjs",
+    "check:sources:online": "node scripts/check-sources.mjs --online"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.2.5",

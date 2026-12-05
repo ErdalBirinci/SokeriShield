@@ -11,6 +11,7 @@ function makeEntry(
     available?: boolean;
     canGiveNow?: boolean;
     unitsHigh?: number | null;
+    doseGiven?: boolean;
   } = {},
 ): LogEntry {
   const {
@@ -19,6 +20,7 @@ function makeEntry(
     available = true,
     canGiveNow = true,
     unitsHigh = 2,
+    doseGiven,
   } = options;
 
   return {
@@ -29,6 +31,7 @@ function makeEntry(
     ketoneMmol,
     ketoneLabel: 'Slightly raised',
     doseUnitsHigh: unitsHigh,
+    ...(doseGiven === undefined ? {} : { doseGiven }),
     result: {
       createdAt,
       triage,
@@ -90,6 +93,15 @@ describe('groupEpisodes', () => {
       makeEntry('2026-01-02T08:00:00.000Z', { available: false, unitsHigh: null }),
     ]);
     expect(episodes[0].totalGivenUnits).toBe(2.5);
+  });
+
+  it('excludes a plan the caregiver recorded as not given', () => {
+    const episodes = groupEpisodes([
+      makeEntry('2026-01-02T12:00:00.000Z', { unitsHigh: 2.5, doseGiven: true }),
+      makeEntry('2026-01-02T10:00:00.000Z', { unitsHigh: 3, doseGiven: false }),
+      makeEntry('2026-01-02T08:00:00.000Z', { unitsHigh: 2 }),
+    ]);
+    expect(episodes[0].totalGivenUnits).toBe(4.5);
   });
 
   it('reports the highest ketone and triage counts for an episode', () => {

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { RULE_VERSION } from '../engine';
 import { Logo } from './Logo';
 import { Icon } from './Icon';
 
@@ -111,7 +112,7 @@ export function SiteFooter({ variant }: { variant: 'landing' | 'app' }) {
             SokeriShield is educational decision support, not a medical device. Follow your diabetes
             team’s plan and call emergency services for DKA warning signs.
           </p>
-          <span className="app-footer-meta">Rule engine v1.1.0 · Offline-first</span>
+          <span className="app-footer-meta">Rule engine v{RULE_VERSION} · Offline-first</span>
         </div>
       </footer>
     );

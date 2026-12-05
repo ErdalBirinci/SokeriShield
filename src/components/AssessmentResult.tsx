@@ -10,6 +10,8 @@ import {
   type AssessmentResult,
 } from '../engine';
 import { buildSummaryText, copyText } from '../lib/summary';
+import { loadDoseRecord, recordDoseGiven } from '../lib/storage';
+import { loadPreferences, updatePreferences } from '../lib/preferences';
 import { Icon, type IconName } from './Icon';
 import { TriageBadge } from './Status';
 
@@ -45,7 +47,14 @@ export function AssessmentResultView({
   const requiresConfirmation = result.dose.requiresConfirmation ?? false;
   const confirmationReason = result.dose.confirmationReason ?? null;
   const [confirmed, setConfirmed] = useState(!requiresConfirmation);
+  const [focusMode, setFocusMode] = useState(() => loadPreferences().focusMode);
+  const [doseGiven, setDoseGiven] = useState<boolean | null>(() => loadDoseRecord(result.createdAt));
+  const [recordError, setRecordError] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const warnings = result.warnings ?? [];
+  const redFlags = result.redFlags ?? [];
+  const actions = result.actions ?? [];
+  const rationale = result.rationale ?? [];
 
   const disposition = doseDisposition(result.dose);
   const withheld = disposition === 'wait';
@@ -61,15 +70,28 @@ export function AssessmentResultView({
     ? formatClock(result.dose.earliestRepeatAt)
     : null;
 
-  const primaryActions = result.actions.filter(
+  const primaryActions = actions.filter(
     (action, index) => index < 3 || PRIMARY_ACTION_IDS.has(action.id),
   );
-  const moreActions = result.actions.filter((action) => !primaryActions.includes(action));
+  const moreActions = actions.filter((action) => !primaryActions.includes(action));
 
   useEffect(() => {
     setConfirmed(!requiresConfirmation);
+    setDoseGiven(loadDoseRecord(result.createdAt));
+    setRecordError(false);
     headingRef.current?.focus();
   }, [result.createdAt, requiresConfirmation]);
+
+  const toggleFocusMode = () => {
+    const next = updatePreferences({ focusMode: !focusMode });
+    setFocusMode(next.focusMode);
+  };
+
+  const handleDoseRecord = (given: boolean) => {
+    const ok = recordDoseGiven(result.createdAt, given);
+    setRecordError(!ok);
+    if (ok) setDoseGiven(given);
+  };
 
   const handleCopy = async () => {
     const ok = await copyText(buildSummaryText(result));
@@ -109,7 +131,7 @@ export function AssessmentResultView({
           }`;
 
   return (
-    <div className={`result-view triage-${result.triage}`}>
+    <div className={`result-view triage-${result.triage} ${focusMode ? 'is-focus' : ''}`}>
       <section className="triage-hero print-keep">
         <div className="triage-hero-top">
           <TriageBadge triage={result.triage} label={result.triageLabel} />
@@ -140,6 +162,15 @@ export function AssessmentResultView({
       </section>
 
       <div className="result-toolbar no-print">
+        <button
+          type="button"
+          className={`btn btn-secondary btn-small ${focusMode ? 'is-active' : ''}`}
+          onClick={toggleFocusMode}
+          aria-pressed={focusMode}
+          title="Show only the dose, the next check and the safety essentials."
+        >
+          <Icon name="sparkles" size={16} /> {focusMode ? 'Full view' : '3 a.m. mode'}
+        </button>
         <button
           type="button"
           className="btn btn-secondary btn-small"
@@ -251,6 +282,38 @@ export function AssessmentResultView({
                   </ul>
                 </div>
               )}
+              {disposition === 'give' && (
+                <div className="dose-record no-print">
+                  <span className="dose-record-label">Did you give this dose?</span>
+                  <div className="dose-record-actions">
+                    <button
+                      type="button"
+                      className={`btn btn-small ${doseGiven === true ? 'btn-primary' : 'btn-secondary'}`}
+                      aria-pressed={doseGiven === true}
+                      onClick={() => handleDoseRecord(true)}
+                    >
+                      <Icon name="check" size={15} /> Yes, given
+                    </button>
+                    <button
+                      type="button"
+                      className={`btn btn-small ${doseGiven === false ? 'btn-danger' : 'btn-secondary'}`}
+                      aria-pressed={doseGiven === false}
+                      onClick={() => handleDoseRecord(false)}
+                    >
+                      <Icon name="x" size={15} /> No, not given
+                    </button>
+                  </div>
+                  <p className="dose-record-note" role="status">
+                    {recordError
+                      ? 'This record could not be saved. Export your data from Settings and tell your team.'
+                      : doseGiven === null
+                        ? 'Optional. This stays on this device and only records what happened; it never changes the plan.'
+                        : doseGiven
+                          ? 'Recorded as given. Your next check will pre-fill this time as the last dose.'
+                          : 'Recorded as not given.'}
+                  </p>
+                </div>
+              )}
               {requiresConfirmation && (
                 <div className="dose-confirmation no-print">
                   <p>
@@ -280,7 +343,7 @@ export function AssessmentResultView({
           )}
         </section>
 
-        <section className="panel">
+        <section className="panel panel-hydration">
           <div className="panel-head">
             <div>
               <span className="panel-kicker">Hydration</span>
@@ -301,7 +364,7 @@ export function AssessmentResultView({
           <p className="panel-note">{result.fluids.note}</p>
         </section>
 
-        <section className="panel">
+        <section className="panel panel-monitoring">
           <div className="panel-head">
             <div>
               <span className="panel-kicker">Monitoring</span>
@@ -346,7 +409,7 @@ export function AssessmentResultView({
           )}
         </section>
 
-        <section className="panel">
+        <section className="panel panel-safety">
           <div className="panel-head">
             <div>
               <span className="panel-kicker">Safety notes</span>
@@ -357,7 +420,7 @@ export function AssessmentResultView({
             </span>
           </div>
           <ul className="warning-list">
-            {result.warnings.map((warning) => (
+            {warnings.map((warning) => (
               <li key={warning}>{warning}</li>
             ))}
           </ul>
@@ -374,7 +437,7 @@ export function AssessmentResultView({
             </span>
           </div>
           <ul className="redflag-list">
-            {result.redFlags.map((flag) => (
+            {redFlags.map((flag) => (
               <li key={flag}>{flag}</li>
             ))}
           </ul>
@@ -389,7 +452,7 @@ export function AssessmentResultView({
             <Icon name="chevronDown" size={18} />
           </summary>
           <ol className="rationale-list">
-            {result.rationale.map((item) => (
+            {rationale.map((item) => (
               <li key={item.rule}>
                 <p>{item.rule}</p>
                 <span>{item.source}</span>
@@ -418,6 +481,16 @@ export function AssessmentResultView({
         <p>
           <strong>Dose:</strong> {printDose}
         </p>
+        {disposition === 'give' && (
+          <p>
+            <strong>Dose record:</strong>{' '}
+            {doseGiven === true
+              ? 'Confirmed given'
+              : doseGiven === false
+                ? 'Confirmed not given'
+                : 'Not recorded'}
+          </p>
+        )}
         {requiresConfirmation && (
           <p>
             <strong>High-dose check:</strong> {confirmationReason}
@@ -450,7 +523,7 @@ export function AssessmentResultView({
         </ol>
         <h3>Red flags — get emergency care</h3>
         <ul>
-          {result.redFlags.map((flag) => (
+          {redFlags.map((flag) => (
             <li key={flag}>{flag}</li>
           ))}
         </ul>

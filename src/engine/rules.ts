@@ -8,6 +8,7 @@ import {
   type DosePlan,
   type GlucoseTrend,
   type KetoneBand,
+  type KetoneTrend,
   type MonitoringPlan,
   type Profile,
   type Rationale,
@@ -26,9 +27,15 @@ import {
   roundTo,
 } from './units';
 
-export const RULE_VERSION = '1.1.0';
+export const RULE_VERSION = '1.2.0';
 export const SUPPLEMENT_INTERVAL_MINUTES = 120;
+/** Two supplemental doses without falling ketones is the published escalation point. */
+export const SUPPLEMENTAL_DOSE_ESCALATION_COUNT = 2;
+/** Blood-ketone meters report one decimal place; a smaller change is treated as unchanged. */
+export const KETONE_TREND_EPSILON = 0.1;
 const USUAL_CORRECTION_TARGET_MMOL = 7.0;
+const NOT_FALLING_HOLD_REASON =
+  'Ketones have not fallen after two supplemental doses. Do not give another dose without advice from your diabetes team.';
 
 export type DoseDisposition = 'give' | 'wait' | 'none';
 
@@ -99,6 +106,19 @@ function ketoneDisplay(input: AssessmentInput, mmol: number): string {
   return `Blood ketones: ${formatNumber(mmol, 1)} mmol/L`;
 }
 
+export function resolveKetoneTrend(
+  currentMmol: number,
+  previousMmol: number | null | undefined,
+): KetoneTrend {
+  if (previousMmol === null || previousMmol === undefined || !Number.isFinite(previousMmol)) {
+    return 'unknown';
+  }
+  const change = currentMmol - previousMmol;
+  if (change <= -KETONE_TREND_EPSILON) return 'falling';
+  if (change >= KETONE_TREND_EPSILON) return 'rising';
+  return 'steady';
+}
+
 function roundDose(value: number, regimen: Profile['regimen']): number {
   return Math.max(0, roundTo(value, regimen === 'pump' ? 0.05 : 0.5));
 }
@@ -110,9 +130,18 @@ interface DoseContext {
   profile: Profile;
   input: AssessmentInput;
   now: Date;
+  ketonesNotFalling: boolean;
 }
 
-function buildDose({ band, triage, glucoseMmol, profile, input, now }: DoseContext): DosePlan {
+function buildDose({
+  band,
+  triage,
+  glucoseMmol,
+  profile,
+  input,
+  now,
+  ketonesNotFalling,
+}: DoseContext): DosePlan {
   const plan: DosePlan = {
     available: false,
     basis: profile.doseBasis,
@@ -252,9 +281,9 @@ function buildDose({ band, triage, glucoseMmol, profile, input, now }: DoseConte
     weightUnitsHigh: weightHigh,
     tddUnitsLow: tddLow,
     tddUnitsHigh: tddHigh,
-    canGiveNow,
-    earliestRepeatAt,
-    holdReason: canGiveNow ? null : blockedReason,
+    canGiveNow: ketonesNotFalling ? false : canGiveNow,
+    earliestRepeatAt: ketonesNotFalling ? null : earliestRepeatAt,
+    holdReason: ketonesNotFalling ? NOT_FALLING_HOLD_REASON : canGiveNow ? null : blockedReason,
     usualCorrectionUnits: null,
     label: useWeight ? 'Supplemental insulin (weight-based)' : 'Supplemental insulin (% of TDD)',
     explanation,
@@ -309,6 +338,7 @@ interface RuleContext {
   glucoseMmol: number;
   profile: Profile;
   input: AssessmentInput;
+  ketonesNotFalling: boolean;
 }
 
 interface ActionContext extends RuleContext {
@@ -319,10 +349,12 @@ interface ActionContext extends RuleContext {
 
 interface RationaleContext extends RuleContext {
   ketoneMmol: number;
+  ketoneTrend: KetoneTrend;
 }
 
 function buildActions(ctx: ActionContext): Action[] {
-  const { band, triage, glucoseMmol, profile, input, dose, monitoring, fluids } = ctx;
+  const { band, triage, glucoseMmol, profile, input, dose, monitoring, fluids, ketonesNotFalling } =
+    ctx;
   const actions: Action[] = [];
   const isPump = profile.regimen === 'pump';
   const ketonesRaised = band !== 'normal';
@@ -342,6 +374,16 @@ function buildActions(ctx: ActionContext): Action[] {
       }`,
       tone: 'critical',
       contact: emergencyContact,
+    });
+  } else if (triage === 'urgent' && ketonesNotFalling) {
+    actions.push({
+      id: 'ketones-not-falling',
+      title: 'Ketones have not fallen after two doses',
+      detail: `Contact your diabetes team now for the next step. Do not give another supplemental dose without their advice. If you cannot reach them within 30 minutes, or any red flag appears, go to the emergency department.${
+        profile.diabetesTeamPhone ? ` Team: ${profile.diabetesTeamPhone}.` : ''
+      }`,
+      tone: 'critical',
+      contact: teamContact,
     });
   } else if (triage === 'urgent') {
     actions.push({
@@ -523,7 +565,7 @@ function buildActions(ctx: ActionContext): Action[] {
 }
 
 function buildRationale(ctx: RationaleContext): Rationale[] {
-  const { band, profile, input, ketoneMmol, glucoseMmol } = ctx;
+  const { band, profile, input, ketoneMmol, ketoneTrend, ketonesNotFalling, glucoseMmol } = ctx;
   const items: Rationale[] = [
     {
       rule: 'Glucose and ketones are checked at least every 1–2 hours during illness.',
@@ -564,6 +606,18 @@ function buildRationale(ctx: RationaleContext): Rationale[] {
     });
   }
 
+  if (ketonesNotFalling) {
+    items.push({
+      rule: 'If ketones are not falling after two supplemental doses, contact the diabetes team instead of continuing home dosing.',
+      source: `${SOURCES.ispad}; ${SOURCES.nhs}`,
+    });
+  } else if (ketoneTrend === 'falling' && band !== 'normal') {
+    items.push({
+      rule: 'Falling ketones are a reassuring sign; keep to the recheck schedule until they are below 0.6 mmol/L.',
+      source: SOURCES.ispad,
+    });
+  }
+
   if (glucoseMmol < 3.9) {
     items.push({
       rule: 'Hypoglycaemia is treated first; correction insulin is not given while glucose is below 3.9 mmol/L.',
@@ -596,6 +650,11 @@ export function assess(rawInput: AssessmentInput, profile: Profile, now: Date = 
 
   const ketoneMmol = resolveKetoneMmol(input);
   const band = bandForKetones(ketoneMmol);
+  const ketoneTrend = resolveKetoneTrend(ketoneMmol, input.previousKetoneMmol ?? null);
+  const ketonesNotFalling =
+    band !== 'normal' &&
+    (input.supplementalDosesGiven ?? 0) >= SUPPLEMENTAL_DOSE_ESCALATION_COUNT &&
+    ketoneTrend !== 'falling';
   const glucoseMmol = input.glucoseMmol;
   const symptoms = input.symptoms;
   const ketonesRaised = band !== 'normal';
@@ -634,12 +693,18 @@ export function assess(rawInput: AssessmentInput, profile: Profile, now: Date = 
     triage = 'caution';
   }
 
-  const context = { band, triage, glucoseMmol, profile, input };
+  // Raised ketones that have not fallen after two supplemental doses need
+  // clinical advice even if the numbers alone would only be "manage at home".
+  if (ketonesNotFalling && triage !== 'emergency') {
+    triage = 'urgent';
+  }
+
+  const context = { band, triage, glucoseMmol, profile, input, ketonesNotFalling };
   const dose = applyDoseGuardrails(buildDose({ ...context, now }), profile);
   const fluids = buildFluidPlan(glucoseMmol, profile.weightKg, profile.ageBand);
   const monitoring = buildMonitoring(band, glucoseMmol, now);
   const actions = buildActions({ ...context, dose, monitoring, fluids });
-  const rationale = buildRationale({ ...context, ketoneMmol });
+  const rationale = buildRationale({ ...context, ketoneMmol, ketoneTrend });
 
   const warnings: string[] = [];
   if (profile.tddUnits === null && profile.weightKg === null && band !== 'normal') {
@@ -678,6 +743,11 @@ export function assess(rawInput: AssessmentInput, profile: Profile, now: Date = 
   if (profile.regimen === 'pump' && ketonesRaised) {
     warnings.push('With raised ketones on a pump, give correction insulin by pen and change the infusion set.');
   }
+  if (ketonesNotFalling) {
+    warnings.push(
+      'Ketones have not fallen after two supplemental doses. Do not give another dose without advice from your diabetes team.',
+    );
+  }
   if (profile.doseBasis === 'tdd' && profile.tddUnits === null && profile.weightKg !== null && ketonesRaised) {
     warnings.push('TDD is not set, so the weight-based calculation was used. Add TDD in Settings to follow a percentage-based plan.');
   }
@@ -688,14 +758,16 @@ export function assess(rawInput: AssessmentInput, profile: Profile, now: Date = 
   const doseText = dose.available
     ? `${formatRange(dose.unitsLow, dose.unitsHigh)} of rapid-acting insulin`
     : null;
-  const earliestDoseClock = dose.earliestRepeatAt
-    ? formatClock(dose.earliestRepeatAt)
-    : 'the earliest safe time';
+  const earliestDoseClock = dose.earliestRepeatAt ? formatClock(dose.earliestRepeatAt) : null;
   const doseInstruction =
     dose.available && doseText
       ? dose.canGiveNow
         ? `Give ${doseText}`
-        : `The planned dose is ${doseText}, but do not give it yet — wait until ${earliestDoseClock}`
+        : earliestDoseClock
+          ? `The planned dose is ${doseText}, but do not give it yet — wait until ${earliestDoseClock}`
+          : `The planned dose is ${doseText}, but do not give it yet — ${
+              dose.holdReason ?? 'wait for advice from your diabetes team'
+            }`
       : null;
 
   let triageLabel: string;
@@ -754,6 +826,8 @@ export function assess(rawInput: AssessmentInput, profile: Profile, now: Date = 
     ketoneLabel: ketoneLabelForBand(band),
     ketoneMmol,
     ketoneDisplay: ketoneText,
+    ketoneTrend,
+    ketonesNotFalling,
     glucoseDisplay: glucoseText,
     dose,
     fluids,
@@ -801,6 +875,21 @@ export function validateAssessment(input: AssessmentInput, profile: Profile): Va
   }
   if (input.minutesSinceRapidInsulin !== null && (input.minutesSinceRapidInsulin < 0 || input.minutesSinceRapidInsulin > 1440)) {
     issues.push({ field: 'insulin', message: 'Minutes since the last dose should be between 0 and 1440.' });
+  }
+  if (
+    input.previousKetoneMmol !== null &&
+    input.previousKetoneMmol !== undefined &&
+    (!Number.isFinite(input.previousKetoneMmol) || input.previousKetoneMmol < 0 || input.previousKetoneMmol > 8)
+  ) {
+    issues.push({ field: 'previousKetones', message: 'The previous blood ketone value should be between 0 and 8 mmol/L.' });
+  }
+  if (
+    input.supplementalDosesGiven !== undefined &&
+    (!Number.isInteger(input.supplementalDosesGiven) ||
+      input.supplementalDosesGiven < 0 ||
+      input.supplementalDosesGiven > 10)
+  ) {
+    issues.push({ field: 'dosesGiven', message: 'Supplemental doses already given should be a whole number from 0 to 10.' });
   }
   if (profile.weightKg !== null && (profile.weightKg < 2 || profile.weightKg > 250)) {
     issues.push({ field: 'weight', message: 'Weight should be between 2 and 250 kg.' });

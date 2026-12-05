@@ -1,0 +1,35 @@
+{
+  "verifiedAt": "2026-12-05",
+  "maxAgeDays": 365,
+  "sources": [
+    {
+      "id": "ispad-2022",
+      "label": "ISPAD 2022 — Sick day management",
+      "detail": "Phelan H, Hanas R, Hofer SE, James S, et al. Sick day management in children and adolescents with diabetes. Pediatric Diabetes 2022;23(7):912–925.",
+      "doi": "10.1111/pedi.13415",
+      "url": "https://doi.org/10.1111/pedi.13415",
+      "published": 2022
+    },
+    {
+      "id": "nhs-acdc",
+      "label": "NHS / ACDC sick-day rules",
+      "detail": "Association of Children’s Diabetes Clinicians and BSPED sick-day rules for children and young people with type 1 diabetes, including ketone-based supplemental insulin tables.",
+      "url": "https://www.ruh.nhs.uk/patients/patient_information/DIA006_Sick_Day_Management.pdf",
+      "published": 2020
+    },
+    {
+      "id": "nice-ng18",
+      "label": "NICE NG18",
+      "detail": "Diabetes (type 1 and type 2) in children and young people: diagnosis and management. National Institute for Health and Care Excellence.",
+      "url": "https://www.nice.org.uk/guidance/ng18",
+      "published": 2015
+    },
+    {
+      "id": "cwd-2025",
+      "label": "2025 sick-day guidance summary",
+      "detail": "Children with Diabetes. 2025 Sick Day Guidelines, summarising ISPAD monitoring targets and hydration advice.",
+      "url": "https://childrenwithdiabetes.com/cwd-news/sick-day-guidelines-2025",
+      "published": 2025
+    }
+  ]
+}

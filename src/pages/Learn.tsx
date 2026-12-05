@@ -1,7 +1,13 @@
 import { useRef } from 'react';
 import { Icon } from '../components/Icon';
-import { FAQS, PROTOCOL_NOTES, PROTOCOL_TABLE, SOURCES } from '../content/protocol';
-import { RED_FLAGS } from '../engine';
+import {
+  FAQS,
+  PROTOCOL_NOTES,
+  PROTOCOL_TABLE,
+  SOURCES,
+  SOURCES_VERIFIED_AT,
+} from '../content/protocol';
+import { RED_FLAGS, RULE_VERSION } from '../engine';
 
 const SECTIONS = [
   { id: 'basics', label: 'Sick-day basics' },
@@ -340,8 +346,8 @@ export function Learn() {
               ))}
             </div>
             <p className="learn-version">
-              Rule engine v1.1.0 · Prepared December 2026 · Independent clinical review
-              pending · Educational decision support, not a regulated medical device.
+              Rule engine v{RULE_VERSION} · Sources checked {SOURCES_VERIFIED_AT} · Independent
+              clinical review pending · Educational decision support, not a regulated medical device.
             </p>
           </section>
         </div>

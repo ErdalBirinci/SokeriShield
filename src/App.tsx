@@ -4,6 +4,7 @@ import { Assess } from './pages/Assess';
 import { Log } from './pages/Log';
 import { Learn } from './pages/Learn';
 import { Settings } from './pages/Settings';
+import { Handover } from './pages/Handover';
 import { SiteFooter, SiteHeader } from './components/Shell';
 import { RecheckBanner } from './components/Status';
 import { UpdateNotice } from './components/UpdateNotice';
@@ -15,6 +16,7 @@ const TITLES: Record<Route, string> = {
   log: 'Check history — SokeriShield',
   learn: 'Sick-day guide — SokeriShield',
   settings: 'Settings — SokeriShield',
+  handover: 'School / carer handover — SokeriShield',
 };
 
 export default function App() {
@@ -48,6 +50,7 @@ export default function App() {
           {route === 'log' && <Log />}
           {route === 'learn' && <Learn />}
           {route === 'settings' && <Settings />}
+          {route === 'handover' && <Handover />}
         </main>
         <SiteFooter variant="app" />
         <UpdateNotice />

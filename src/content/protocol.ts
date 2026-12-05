@@ -1,3 +1,5 @@
+import sourceData from './sources.json';
+
 export type BandTone = 'green' | 'amber' | 'red' | 'critical';
 
 export interface ProtocolRow {
@@ -89,36 +91,25 @@ export const FAQS = [
   },
   {
     q: 'How current is the protocol?',
-    a: 'Rule engine v1.1.0 was mapped to ISPAD 2022, NHS/ACDC sick-day rules and NICE NG18 in December 2026. That mapping is not independent clinical sign-off: review is still pending. The version is shown in Settings and on every printed summary.',
+    a: 'Rule engine v1.2.0 was mapped to ISPAD 2022, NHS/ACDC sick-day rules and NICE NG18 in December 2026. That mapping is not independent clinical sign-off: review is still pending. The version and source verification date are shown in Settings and on every printed summary.',
   },
 ];
 
-export const SOURCES = [
-  {
-    label: 'ISPAD 2022 — Sick day management',
-    detail:
-      'Phelan H, Hanas R, Hofer SE, James S, et al. Sick day management in children and adolescents with diabetes. Pediatric Diabetes 2022;23(7):912–925.',
-    href: 'https://doi.org/10.1111/pedi.13415',
-  },
-  {
-    label: 'NHS / ACDC sick-day rules',
-    detail:
-      'Association of Children’s Diabetes Clinicians and BSPED sick-day rules for children and young people with type 1 diabetes, including ketone-based supplemental insulin tables.',
-    href: 'https://www.ruh.nhs.uk/patients/patient_information/DIA006_Sick_Day_Management.pdf',
-  },
-  {
-    label: 'NICE NG18',
-    detail:
-      'Diabetes (type 1 and type 2) in children and young people: diagnosis and management. National Institute for Health and Care Excellence.',
-    href: 'https://www.nice.org.uk/guidance/ng18',
-  },
-  {
-    label: '2025 sick-day guidance summary',
-    detail:
-      'Children with Diabetes. 2025 Sick Day Guidelines, summarising ISPAD monitoring targets and hydration advice.',
-    href: 'https://childrenwithdiabetes.com/cwd-news/sick-day-guidelines-2025',
-  },
-];
+export const SOURCES = sourceData.sources.map((source) => ({
+  label: source.label,
+  detail: source.detail,
+  href: source.url,
+}));
+
+export const SOURCES_VERIFIED_AT = sourceData.verifiedAt;
+export const SOURCES_MAX_AGE_DAYS = sourceData.maxAgeDays;
+
+/** True when the recorded source check is older than the configured window. */
+export function sourcesAreStale(now: Date = new Date()): boolean {
+  const verified = new Date(SOURCES_VERIFIED_AT).getTime();
+  if (!Number.isFinite(verified)) return true;
+  return now.getTime() - verified > SOURCES_MAX_AGE_DAYS * 86400000;
+}
 
 export const SAFETY_LIMITS = [
   'Diagnose diabetic ketoacidosis or any other condition',
@@ -132,5 +123,6 @@ export const PROTOCOL_NOTES = [
   'Blood ketones are preferred over urine ketones whenever a meter is available.',
   'Supplemental doses are additional to the usual mealtime bolus — never instead of it.',
   'Do not repeat a rapid-acting dose within 2 hours; the app blocks this and shows the earliest safe time.',
+  'If ketones are not falling after two supplemental doses, contact the diabetes team instead of giving another home dose.',
   'Basal or background insulin continues during illness, even when your child is not eating.',
 ];

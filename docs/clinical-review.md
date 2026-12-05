@@ -4,7 +4,7 @@
 clinical approval.**
 
 - Product: SokeriShield
-- Rule version: `1.1.0`
+- Rule version: `1.2.0`
 - Prepared: 2026-12-05
 - Clinical reviewer: _not assigned_
 - Sign-off: **none**
@@ -26,7 +26,10 @@ sick-day expertise before any real-world use.
 | S3 | NICE NG18: Diabetes (type 1 and type 2) in children and young people | https://www.nice.org.uk/guidance/ng18 |
 
 The app's rationale strings cite S1–S3 at document level. Page/section-level citations and
-confirmation that each quoted rule is current are part of the review.
+confirmation that each quoted rule is current are part of the review. Machine-readable source
+metadata lives in `src/content/sources.json`; `npm run check:sources` validates it offline and
+`npm run check:sources:online` resolves DOIs and URLs. The desktop golden-case package is in
+[`golden-cases.md`](golden-cases.md).
 
 ## Traceability matrix
 
@@ -58,6 +61,8 @@ conditions. Tests are in `src/engine/rules.test.ts` unless stated otherwise.
 | C-20 | One disposition for give / wait / none across card, copy, print and history | Product safety decision | `doseDisposition` in `rules.ts`; UI consumers | "exposes one disposition for give, wait and no-dose states" | _unassigned_ — UNREVIEWED |
 | C-21 | Age band is currently used only for the fluid high cap | S1, S2; age-specific dosing to confirm | `buildFluidPlan` | fluid tests | _unassigned_ — UNREVIEWED |
 | C-22 | Optional emergency/team phone numbers are display-only and never change triage or dose | Product decision | `Profile`, `Action.contact` | "includes saved emergency contacts..." | _unassigned_ — UNREVIEWED |
+| C-23 | Raised ketones that have not fallen after two supplemental doses escalate to urgent and withhold further home dosing until clinical advice | S1, S2 | `resolveKetoneTrend`, `SUPPLEMENTAL_DOSE_ESCALATION_COUNT`, `NOT_FALLING_HOLD_REASON` in `src/engine/rules.ts` | golden cases C-23a–C-23d, C-24; property invariants | _unassigned_ — UNREVIEWED |
+| C-24 | Caregiver dose records (given / not given) are local records only; they never change triage, dose or monitoring | Product decision | `LogEntry.doseGiven`, `recordDoseGiven` in `src/lib/storage.ts`; clinician summary; history | `importValidation.test.ts`, `episodes.test.ts` | _unassigned_ — UNREVIEWED |
 
 ## Open clinical questions
 
@@ -76,6 +81,8 @@ inventing a new threshold in code.
 | Q-08 | Is the 2-hour interval appropriate for every rapid-acting insulin used by the target population? | Insulin action varies by product and dose. | Fixed 120-minute interval for all rapid-acting doses. | Open — clinical reviewer |
 | Q-09 | Should the TDD/weight discrepancy threshold (max 1 U or 30%) be different? | It is a product guardrail, not a published rule. | Warning only. | Open — clinical reviewer |
 | Q-10 | Which local emergency numbers and team-contact wording are appropriate outside the UK? | The app shows 112/911/999 generically and accepts optional numbers. | Display-only contacts. | Open — product + clinical |
+| Q-11 | Is a 0.1 mmol/L change the right threshold for calling ketones falling or rising, and should the two-dose rule rely on a previous reading at all? | Blood-ketone meters report one decimal place; a larger epsilon would hide real movement, a smaller one would react to rounding. | `KETONE_TREND_EPSILON = 0.1`; two doses with an unknown trend counts as not falling. | Open — clinical reviewer |
+| Q-12 | Should the app withhold a third supplemental dose when ketones have not fallen, or display the calculated dose with team-consult advice? | Withholding insulin is conservative, but DKA risk means the team may want a dose given while arranging review. | `canGiveNow = false`, planned dose shown, urgent triage, team/emergency action. | Open — clinical reviewer |
 
 ## Reviewer checklist
 
@@ -87,7 +94,7 @@ inventing a new threshold in code.
 - [ ] Pump site-failure and basal-continuation advice are confirmed.
 - [ ] Monitoring and fluid rules are confirmed for each age band.
 - [ ] High-dose confirmation and discrepancy warnings are accepted or changed.
-- [ ] Open questions Q-01–Q-10 are resolved or explicitly deferred with a safe default.
+- [ ] Open questions Q-01–Q-12 are resolved or explicitly deferred with a safe default.
 - [ ] The English copy has been read for clinical accuracy and plain-language clarity.
 - [ ] Rule version and review date are recorded.
 - [ ] The release decision is documented (approved / approved with conditions / rejected).

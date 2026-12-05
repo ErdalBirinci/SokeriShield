@@ -38,6 +38,12 @@ the assessment flow, clinical copy, storage or the service worker.
    clinical question.
 10. **Every recommendation needs a test.** New or changed triage, dose, override, monitoring,
     fluid or formatting behavior requires a Vitest case, including boundaries.
+11. **Ketones that are not falling after two supplemental doses** escalate to urgent and
+    withhold a further home dose until clinical advice. A 0.1 mmol/L change is the smallest
+    movement counted as falling or rising; the rule and its open questions are in
+    `docs/clinical-review.md` (C-23, Q-11, Q-12).
+12. **Dose records never change the plan.** “Given / not given” is a local record used by the
+    history and clinician summary only. It must never alter triage, dose or monitoring.
 
 ## When a rule changes
 
@@ -56,12 +62,19 @@ not clinical correctness.
 
 - `src/engine/types.ts` — domain types, thresholds, defaults, profile shape.
 - `src/engine/rules.ts` — triage, dose, actions, warnings, rationale, disposition helper.
+- `src/engine/goldenCases.ts` — fixed review scenarios; used by the test suite and the in-app
+  self-test. `docs/golden-cases.md` is the human-reviewable table.
 - `src/engine/fluids.ts` — fluid volumes and fluid type.
 - `src/engine/units.ts` — glucose conversion, dose rounding/formatting, time formatting.
 - `src/pages/Assess.tsx` — wizard, validation, read-back, result persistence.
 - `src/components/AssessmentResult.tsx` — result/card/print rendering.
 - `src/lib/summary.ts` — copyable text summary.
-- `src/lib/storage.ts` — localStorage schema, export/import, persistence helpers.
+- `src/lib/storage.ts` — localStorage schema, export/import, dose records, persistence helpers.
+- `src/lib/importValidation.ts` — schema and range validation for imported backups.
+- `src/lib/diagnostics.ts` — local storage checks and the golden-case self-test.
+- `src/lib/handover.ts` — school/carer handover content; `src/pages/Handover.tsx` renders it.
+- `src/lib/preferences.ts` — local recheck-alarm and focus-mode preferences.
+- `src/lib/episodeHistory.ts` — previous ketone and dose count pre-filled into the form.
 - `src/pages/Log.tsx` — history, episodes, clinician summary.
 - `src/pages/Settings.tsx` — profile, contacts, data and install controls.
 - `vite.config.ts` — PWA manifest, Workbox precache, auto-update.
@@ -95,6 +108,7 @@ human-readable labels and explanations, but it must not import React or browser 
 ```bash
 npm ci
 npm run check
+npm run check:sources
 npm test
 npm run build
 npm run preview

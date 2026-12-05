@@ -142,6 +142,9 @@ export function Log() {
               >
                 <Icon name="download" size={16} /> Clinician summary (latest episode)
               </button>
+              <a href="#/handover" className="btn btn-secondary btn-small">
+                <Icon name="printer" size={16} /> School / carer handover
+              </a>
               <div className="filter-group" role="group" aria-label="Filter checks">
                 <button
                   type="button"
@@ -181,8 +184,8 @@ export function Log() {
                       {episode.count} check{episode.count === 1 ? '' : 's'} · Highest ketone{' '}
                       {formatNumber(episode.maxKetone, 1)} mmol/L ·{' '}
                       {episode.totalGivenUnits > 0
-                        ? `${formatUnits(episode.totalGivenUnits)} total given`
-                        : 'No insulin given'}{' '}
+                        ? `${formatUnits(episode.totalGivenUnits)} in give plans`
+                        : 'No supplemental insulin in plans'}{' '}
                       · {episodeEscalated} escalated
                     </p>
                   </div>
@@ -204,6 +207,12 @@ export function Log() {
                             <div className={`log-dose log-dose-${disposition}`}>
                               <strong>{dose.label}</strong>
                               <span>{dose.caption}</span>
+                              {entry.doseGiven === true && (
+                                <span className="log-record is-given">Recorded given</span>
+                              )}
+                              {entry.doseGiven === false && (
+                                <span className="log-record is-not-given">Recorded not given</span>
+                              )}
                             </div>
                             <time className="log-time" dateTime={entry.createdAt}>
                               {formatLogDate(entry.createdAt)}
