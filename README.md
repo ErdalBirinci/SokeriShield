@@ -302,12 +302,18 @@ Three workflows share one check job so CI and the deploy can never drift apart:
 | --- | --- | --- |
 | `.github/workflows/ci.yml` | every push and pull request | calls the shared verification job; superseded runs on the same ref are cancelled |
 | `.github/workflows/verify.yml` | called by the other two | `npm ci` → `npm run check` → `npm run check:sources` → `npm test` → `npm run build`; optionally uploads `dist/` as an artifact |
-| `.github/workflows/pages.yml` | push to `main`, manual dispatch | runs the same verification with the build artifact, packages `dist/` for Pages, then deploys |
+| `.github/workflows/pages.yml` | push to `main`, manual dispatch | runs the same verification with the build artifact, packages `dist/` for Pages, deploys, then smoke-tests the live URL and its main JavaScript bundle |
 
 Because the deploy job depends on the verification job, a failed typecheck, source check,
 test or build stops the publication — the live site can never be newer than the last green
 build. The Pages job also uses the `github-pages` environment and the standard
 `configure-pages` / `upload-pages-artifact` / `deploy-pages` actions.
+
+After the deploy, the same job fetches the published `page_url` (with retries while the CDN
+catches up), checks that the app root element is present, resolves the hashed
+`assets/index-*.js` reference from that page, and fails the run if the bundle does not
+return HTTP 200 with a JavaScript content type. A broken publish therefore turns the run
+red on the push that caused it, instead of only showing up when someone opens the site.
 
 One-time setup: in **Settings → Pages**, set **Source** to **GitHub Actions**. No branch
 build, no `gh-pages` branch and no secrets are required; the workflow uses the repository's

@@ -55,3 +55,63 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+      # The upload succeeding is not proof that the site is serving. Fetch the
+      # live page and its main JavaScript bundle so a broken publish shows up
+      # as a failed run on the push that caused it.
+      - name: Smoke test the live URL
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          set -euo pipefail
+
+          page=/tmp/sokerishield-index.html
+          served=0
+          for attempt in 1 2 3 4 5; do
+            if curl --fail --silent --show-error --location \
+                 --retry 3 --retry-delay 5 --max-time 20 \
+                 "$PAGE_URL" --output "$page"; then
+              served=1
+              break
+            fi
+            echo "Attempt $attempt: $PAGE_URL not ready yet, waiting 10s"
+            sleep 10
+          done
+          if [ "$served" -ne 1 ]; then
+            echo "::error::$PAGE_URL did not return a successful response"
+            exit 1
+          fi
+
+          grep --quiet '<div id="root">' "$page" \
+            || { echo "::error::Live page is missing the app root element"; exit 1; }
+
+          bundle=$(grep --only-matching --extended-regexp '(\./)?assets/index-[A-Za-z0-9_-]+\.js' "$page" | head -n 1)
+          if [ -z "$bundle" ]; then
+            echo "::error::Could not find the main JavaScript bundle in the live page"
+            exit 1
+          fi
+
+          bundle_url="${PAGE_URL%/}/${bundle#./}"
+          curl --fail --silent --show-error --location --max-time 20 \
+            --dump-header /tmp/sokerishield-bundle-headers.txt \
+            --output /tmp/sokerishield-bundle.js \
+            "$bundle_url"
+          content_type=$(
+            grep --ignore-case '^content-type:' /tmp/sokerishield-bundle-headers.txt \
+              | tail -n 1 | cut -d' ' -f2- | tr -d '\r'
+          )
+          echo "Main bundle: $bundle_url -> $content_type"
+
+          case "$content_type" in
+            *javascript* | *ecmascript*) ;;
+            *)
+              echo "::error::Main bundle was served as '$content_type', not JavaScript"
+              exit 1
+              ;;
+          esac
+          if ! grep --quiet 'sokerishield' /tmp/sokerishield-bundle.js; then
+            echo "::error::Main bundle does not look like the SokeriShield app"
+            exit 1
+          fi
+
+          echo "::notice::Live site and main JavaScript bundle are serving"
