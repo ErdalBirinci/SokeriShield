@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "description": "Offline-first sick-day and ketone intervention protocol for type 1 diabetes.",
+  "homepage": "https://erdalbirinci.github.io/SokeriShield/",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

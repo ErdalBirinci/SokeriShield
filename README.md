@@ -8,6 +8,8 @@
 > insulin decision until those release gates are complete. Always follow the child's written
 > sick-day plan and the diabetes team's advice.
 
+**Live app:** <https://erdalbirinci.github.io/SokeriShield/>
+
 SokeriShield is an offline-first, English-only web app that turns glucose, blood or urine
 ketones, insulin regimen and body weight / total daily dose (TDD) into a deterministic
 sick-day plan. It shows a supplemental insulin range, fluid targets, recheck timing, safety
