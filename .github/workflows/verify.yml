@@ -1,0 +1,55 @@
+name: Verify
+
+# Single source of truth for the checks. Called by ci.yml on every push and pull
+# request, and by pages.yml before anything is published to GitHub Pages.
+
+on:
+  workflow_call:
+    inputs:
+      upload-dist:
+        description: Upload the production build as the `dist` artifact for a deploy job.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Typecheck, source check, tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run check
+
+      - name: Check clinical source metadata
+        run: npm run check:sources
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Upload production bundle
+        if: inputs.upload-dist
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          if-no-files-found: error
+          retention-days: 3
