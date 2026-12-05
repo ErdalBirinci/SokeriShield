@@ -26,6 +26,7 @@ import {
 } from '../lib/storage';
 import {
   buildDiagnosticsText,
+  describeIntentionalChange,
   getAppDiagnostics,
   runEngineSelfTest,
   type AppDiagnostics,
@@ -628,7 +629,7 @@ export function Settings() {
                 </dd>
               </div>
               <div>
-                <dt>Highest recorded count</dt>
+                <dt>Check-count baseline</dt>
                 <dd>{diagnostics.watermark}</dd>
               </div>
               <div>
@@ -638,6 +639,10 @@ export function Settings() {
                     ? `${diagnostics.possibleLoss} check${diagnostics.possibleLoss === 1 ? '' : 's'} missing`
                     : 'None detected'}
                 </dd>
+              </div>
+              <div>
+                <dt>Last deliberate delete/restore</dt>
+                <dd>{describeIntentionalChange(diagnostics)}</dd>
               </div>
               <div>
                 <dt>Last local write</dt>

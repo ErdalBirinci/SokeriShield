@@ -606,6 +606,29 @@ export const GOLDEN_CASES: GoldenCase[] = [
     now: GOLDEN_NOW,
     expect: { ketonesNotFalling: false, triage: 'stable', disposition: 'none' },
   },
+  {
+    id: 'C-25a',
+    title: 'Urine ketones leave the trend unknown instead of using an older blood reading',
+    reviewRow: 'C-25',
+    profile: goldenProfile(),
+    input: goldenInput({
+      ketoneType: 'urine',
+      bloodKetoneMmol: null,
+      urineKetone: 'small',
+      // An older blood-ketone check exists in this episode, but the form leaves
+      // the previous value empty because the last check used urine ketones.
+      previousKetoneMmol: null,
+      supplementalDosesGiven: 2,
+      glucoseMmol: 16,
+    }),
+    now: GOLDEN_NOW,
+    expect: {
+      ketoneTrend: 'unknown',
+      ketonesNotFalling: true,
+      triage: 'urgent',
+      disposition: 'wait',
+    },
+  },
 ];
 
 export interface GoldenCaseFailure {

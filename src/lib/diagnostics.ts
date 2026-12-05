@@ -23,6 +23,8 @@ export interface AppDiagnostics {
   logLimit: number;
   watermark: number;
   possibleLoss: number;
+  lastIntentionalChangeAt: string | null;
+  lastIntentionalChangeReason: 'deleted' | 'imported' | null;
   lastSavedAt: string | null;
   ruleVersion: string;
   serviceWorker: string | null;
@@ -67,6 +69,8 @@ export function getAppDiagnostics(): AppDiagnostics {
     logLimit: LOG_LIMIT,
     watermark: meta.maxLogCount,
     possibleLoss: Math.max(0, meta.maxLogCount - logs.length),
+    lastIntentionalChangeAt: meta.lastIntentionalChangeAt,
+    lastIntentionalChangeReason: meta.lastIntentionalChangeReason,
     lastSavedAt: meta.lastSavedAt,
     ruleVersion: RULE_VERSION,
     serviceWorker:
@@ -74,6 +78,21 @@ export function getAppDiagnostics(): AppDiagnostics {
         ? (navigator.serviceWorker.controller?.state ?? 'not controlling yet')
         : null,
   };
+}
+
+/**
+ * Describes the last deliberate history change, so an intentional delete or
+ * restore is not confused with checks disappearing from storage.
+ */
+export function describeIntentionalChange(diagnostics: AppDiagnostics): string {
+  if (!diagnostics.lastIntentionalChangeAt || !diagnostics.lastIntentionalChangeReason) {
+    return 'not recorded';
+  }
+  const what =
+    diagnostics.lastIntentionalChangeReason === 'deleted'
+      ? 'check deleted on purpose'
+      : 'backup restored';
+  return `${what} · ${new Date(diagnostics.lastIntentionalChangeAt).toLocaleString()}`;
 }
 
 export interface SelfTestResult {
@@ -104,8 +123,9 @@ export function buildDiagnosticsText(
     `Rule engine: v${diagnostics.ruleVersion}`,
     `Storage available: ${diagnostics.storageAvailable ? 'yes' : 'no'}`,
     `Checks stored: ${diagnostics.logCount} (limit ${diagnostics.logLimit})`,
-    `Highest recorded count: ${diagnostics.watermark}`,
+    `Check-count baseline: ${diagnostics.watermark}`,
     `Possible data loss: ${diagnostics.possibleLoss > 0 ? `${diagnostics.possibleLoss} checks` : 'none detected'}`,
+    `Last deliberate delete/restore: ${describeIntentionalChange(diagnostics)}`,
     `Last local write: ${diagnostics.lastSavedAt ?? 'not recorded'}`,
     `Service worker: ${diagnostics.serviceWorker ?? 'not supported'}`,
     `Corrupted keys: ${diagnostics.corrupted.length > 0 ? diagnostics.corrupted.join(', ') : 'none'}`,

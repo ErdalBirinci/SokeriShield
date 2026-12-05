@@ -40,8 +40,11 @@ the assessment flow, clinical copy, storage or the service worker.
     fluid or formatting behavior requires a Vitest case, including boundaries.
 11. **Ketones that are not falling after two supplemental doses** escalate to urgent and
     withhold a further home dose until clinical advice. A 0.1 mmol/L change is the smallest
-    movement counted as falling or rising; the rule and its open questions are in
-    `docs/clinical-review.md` (C-23, Q-11, Q-12).
+    movement counted as falling or rising. The trend is a blood-ketone comparison: a urine
+    dipstick is never compared with a blood reading, and the previous-ketone pre-fill uses only
+    the immediately preceding blood-ketone check, never an older fallback. The rule and its open
+    questions are in
+    `docs/clinical-review.md` (C-23, C-25, Q-11, Q-12, Q-13).
 12. **Dose records never change the plan.** “Given / not given” is a local record used by the
     history and clinician summary only. It must never alter triage, dose or monitoring.
 
@@ -74,7 +77,7 @@ not clinical correctness.
 - `src/lib/diagnostics.ts` — local storage checks and the golden-case self-test.
 - `src/lib/handover.ts` — school/carer handover content; `src/pages/Handover.tsx` renders it.
 - `src/lib/preferences.ts` — local recheck-alarm and focus-mode preferences.
-- `src/lib/episodeHistory.ts` — previous ketone and dose count pre-filled into the form.
+- `src/lib/episodeHistory.ts` — previous blood ketone and dose count pre-filled into the form.
 - `src/pages/Log.tsx` — history, episodes, clinician summary.
 - `src/pages/Settings.tsx` — profile, contacts, data and install controls.
 - `vite.config.ts` — PWA manifest, Workbox precache, auto-update.

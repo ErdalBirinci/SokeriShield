@@ -27,7 +27,7 @@ import {
   roundTo,
 } from './units';
 
-export const RULE_VERSION = '1.2.0';
+export const RULE_VERSION = '1.3.0';
 export const SUPPLEMENT_INTERVAL_MINUTES = 120;
 /** Two supplemental doses without falling ketones is the published escalation point. */
 export const SUPPLEMENTAL_DOSE_ESCALATION_COUNT = 2;
@@ -650,7 +650,12 @@ export function assess(rawInput: AssessmentInput, profile: Profile, now: Date = 
 
   const ketoneMmol = resolveKetoneMmol(input);
   const band = bandForKetones(ketoneMmol);
-  const ketoneTrend = resolveKetoneTrend(ketoneMmol, input.previousKetoneMmol ?? null);
+  // A trend compares like with like: urine dipsticks use conservative
+  // equivalents, so they never feed a comparison against a blood-ketone reading.
+  const ketoneTrend =
+    input.ketoneType === 'blood'
+      ? resolveKetoneTrend(ketoneMmol, input.previousKetoneMmol ?? null)
+      : 'unknown';
   const ketonesNotFalling =
     band !== 'normal' &&
     (input.supplementalDosesGiven ?? 0) >= SUPPLEMENTAL_DOSE_ESCALATION_COUNT &&

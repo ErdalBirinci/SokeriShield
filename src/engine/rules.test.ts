@@ -455,6 +455,36 @@ describe('fluids and monitoring', () => {
   });
 });
 
+describe('ketone trend measurement types', () => {
+  it('ignores a previous reading when the current ketones came from a urine dipstick', () => {
+    const result = assess(
+      makeInput({
+        ketoneType: 'urine',
+        bloodKetoneMmol: null,
+        urineKetone: 'small',
+        previousKetoneMmol: 0.4,
+        supplementalDosesGiven: 2,
+        glucoseMmol: 16,
+      }),
+      makeProfile(),
+      NOW,
+    );
+    expect(result.ketoneTrend).toBe('unknown');
+    expect(result.ketonesNotFalling).toBe(true);
+    expect(result.triage).toBe('urgent');
+    expect(doseDisposition(result.dose)).toBe('wait');
+  });
+
+  it('keeps the trend for two blood-ketone readings', () => {
+    const result = assess(
+      makeInput({ bloodKetoneMmol: 1.2, previousKetoneMmol: 2.0, glucoseMmol: 16 }),
+      makeProfile(),
+      NOW,
+    );
+    expect(result.ketoneTrend).toBe('falling');
+  });
+});
+
 describe('units and validation', () => {
   it('converts glucose units accurately', () => {
     expect(Math.round(mmolToMgdl(10))).toBe(180);

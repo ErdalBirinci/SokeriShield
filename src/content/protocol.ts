@@ -91,7 +91,7 @@ export const FAQS = [
   },
   {
     q: 'How current is the protocol?',
-    a: 'Rule engine v1.2.0 was mapped to ISPAD 2022, NHS/ACDC sick-day rules and NICE NG18 in December 2026. That mapping is not independent clinical sign-off: review is still pending. The version and source verification date are shown in Settings and on every printed summary.',
+    a: 'Rule engine v1.3.0 was mapped to ISPAD 2022, NHS/ACDC sick-day rules and NICE NG18 in December 2026. That mapping is not independent clinical sign-off: review is still pending. The version and source verification date are shown in Settings and on every printed summary.',
   },
 ];
 

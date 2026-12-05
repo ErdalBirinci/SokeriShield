@@ -92,26 +92,51 @@ export interface StorageMeta {
   schema: number;
   maxLogCount: number;
   lastSavedAt: string | null;
+  /** When the check-count baseline was lowered on purpose, and why. */
+  lastIntentionalChangeAt: string | null;
+  lastIntentionalChangeReason: 'deleted' | 'imported' | null;
 }
 
 export function loadMeta(): StorageMeta {
   const stored = readJson<Partial<StorageMeta>>(KEYS.meta, {});
+  const reason = stored.lastIntentionalChangeReason;
   return {
     schema: 1,
     maxLogCount: typeof stored.maxLogCount === 'number' ? stored.maxLogCount : 0,
     lastSavedAt: typeof stored.lastSavedAt === 'string' ? stored.lastSavedAt : null,
+    lastIntentionalChangeAt:
+      typeof stored.lastIntentionalChangeAt === 'string' ? stored.lastIntentionalChangeAt : null,
+    lastIntentionalChangeReason: reason === 'deleted' || reason === 'imported' ? reason : null,
   };
 }
 
-export function saveLogs(entries: LogEntry[]): boolean {
+export interface SaveLogsOptions {
+  /**
+   * A deliberate delete or restore, not a normal save. The high-water mark moves
+   * down so diagnostics do not report the intended reduction as data loss.
+   */
+  intentionalReduction?: boolean;
+  reason?: 'deleted' | 'imported';
+}
+
+export function saveLogs(entries: LogEntry[], options: SaveLogsOptions = {}): boolean {
   const trimmed = entries.slice(0, LOG_LIMIT);
   const ok = writeJson(KEYS.logs, trimmed);
   if (ok) {
     const meta = loadMeta();
+    const now = new Date().toISOString();
     writeJson(KEYS.meta, {
       schema: 1,
-      maxLogCount: Math.max(meta.maxLogCount, trimmed.length),
-      lastSavedAt: new Date().toISOString(),
+      maxLogCount: options.intentionalReduction
+        ? trimmed.length
+        : Math.max(meta.maxLogCount, trimmed.length),
+      lastSavedAt: now,
+      lastIntentionalChangeAt: options.intentionalReduction
+        ? now
+        : meta.lastIntentionalChangeAt,
+      lastIntentionalChangeReason: options.intentionalReduction
+        ? (options.reason ?? meta.lastIntentionalChangeReason)
+        : meta.lastIntentionalChangeReason,
     } satisfies StorageMeta);
   }
   return ok;
@@ -173,7 +198,7 @@ export function addLog(result: AssessmentResult): { entry: LogEntry; saved: bool
 
 export function deleteLog(id: string): LogEntry[] {
   const logs = loadLogs().filter((entry) => entry.id !== id);
-  saveLogs(logs);
+  saveLogs(logs, { intentionalReduction: true, reason: 'deleted' });
   return logs;
 }
 
@@ -269,7 +294,12 @@ export function importData(raw: string): { ok: boolean; message: string; repairs
   }
 
   const profileSaved = saveProfile(outcome.profile);
-  const logsSaved = saveLogs(outcome.logs);
+  // A restore replaces the local history on purpose, so the old count is not
+  // evidence that checks went missing.
+  const logsSaved = saveLogs(outcome.logs, {
+    intentionalReduction: true,
+    reason: 'imported',
+  });
   if (!profileSaved || !logsSaved) {
     return {
       ok: false,

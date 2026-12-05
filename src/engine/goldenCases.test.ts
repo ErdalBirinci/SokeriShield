@@ -7,11 +7,15 @@ describe('golden clinical cases', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('covers every traceability row from C-01 to C-23', () => {
+  it('covers every traceability row that has a golden case', () => {
+    // C-24 is a storage/UI rule (dose records never change the plan), covered by
+    // importValidation.test.ts and episodes.test.ts instead of the engine fixtures.
+    const expectedRows = [
+      ...Array.from({ length: 23 }, (_, index) => `C-${String(index + 1).padStart(2, '0')}`),
+      'C-25',
+    ];
     const rows = new Set(GOLDEN_CASES.map((testCase) => testCase.reviewRow));
-    for (let index = 1; index <= 23; index += 1) {
-      expect(rows.has(`C-${String(index).padStart(2, '0')}`)).toBe(true);
-    }
+    expectedRows.forEach((row) => expect(rows.has(row)).toBe(true));
   });
 
   it.each(GOLDEN_CASES)('$id $title', (testCase) => {

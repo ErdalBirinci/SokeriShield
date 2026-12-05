@@ -7,12 +7,21 @@ function makeEntry(
   createdAt: string,
   options: {
     ketoneMmol?: number;
+    ketoneType?: 'blood' | 'urine';
+    urineKetone?: 'negative' | 'trace' | 'small' | 'moderate' | 'large';
     available?: boolean;
     canGiveNow?: boolean;
     doseGiven?: boolean;
   } = {},
 ): LogEntry {
-  const { ketoneMmol = 1.2, available = true, canGiveNow = true, doseGiven } = options;
+  const {
+    ketoneMmol = 1.2,
+    ketoneType = 'blood',
+    urineKetone = 'small',
+    available = true,
+    canGiveNow = true,
+    doseGiven,
+  } = options;
   return {
     id: createdAt,
     createdAt,
@@ -27,9 +36,9 @@ function makeEntry(
       ketoneMmol,
       input: {
         glucoseMmol: 16,
-        ketoneType: 'blood',
-        bloodKetoneMmol: ketoneMmol,
-        urineKetone: null,
+        ketoneType,
+        bloodKetoneMmol: ketoneType === 'blood' ? ketoneMmol : null,
+        urineKetone: ketoneType === 'urine' ? urineKetone : null,
         trend: 'steady',
         symptoms: { ...EMPTY_SYMPTOMS },
         basalGiven: true,
@@ -83,6 +92,41 @@ describe('recentEpisodeContext', () => {
       NOW,
     );
     expect(context.supplementalDosesGiven).toBe(1);
+  });
+
+  it('does not offer a urine dipstick as the previous blood ketone', () => {
+    const context = recentEpisodeContext(
+      [makeEntry('2026-12-05T11:00:00.000Z', { ketoneType: 'urine', ketoneMmol: 0.8 })],
+      NOW,
+    );
+    expect(context.previousKetoneMmol).toBeNull();
+    expect(context.previousAt).toBeNull();
+    expect(context.urineKetoneSkippedAt).toBe('2026-12-05T11:00:00.000Z');
+  });
+
+  it('does not fall back to an older blood-ketone check when the last check was urine', () => {
+    const context = recentEpisodeContext(
+      [
+        makeEntry('2026-12-05T11:00:00.000Z', { ketoneType: 'urine', ketoneMmol: 0.8 }),
+        makeEntry('2026-12-05T09:00:00.000Z', { ketoneMmol: 1.4 }),
+      ],
+      NOW,
+    );
+    expect(context.previousKetoneMmol).toBeNull();
+    expect(context.previousAt).toBeNull();
+    expect(context.urineKetoneSkippedAt).toBe('2026-12-05T11:00:00.000Z');
+  });
+
+  it('does not report a skipped urine check when the newest check used blood ketones', () => {
+    const context = recentEpisodeContext(
+      [
+        makeEntry('2026-12-05T11:00:00.000Z', { ketoneMmol: 1.4 }),
+        makeEntry('2026-12-05T09:00:00.000Z', { ketoneType: 'urine', ketoneMmol: 0.8 }),
+      ],
+      NOW,
+    );
+    expect(context.previousKetoneMmol).toBe(1.4);
+    expect(context.urineKetoneSkippedAt).toBeNull();
   });
 
   it('reports the last confirmed dose time', () => {

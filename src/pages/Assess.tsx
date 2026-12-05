@@ -740,8 +740,10 @@ export function Assess() {
                     optional
                     hint={
                       history.previousAt
-                        ? `Auto-filled from the last check on ${formatDateTime(history.previousAt)}. Used to show whether ketones are falling.`
-                        : 'Optional. Used to show whether ketones are falling since the last check.'
+                        ? `Auto-filled from the last blood-ketone check on ${formatDateTime(history.previousAt)}. Used to show whether ketones are falling.`
+                        : history.urineKetoneSkippedAt
+                          ? `Not auto-filled: the last check on ${formatDateTime(history.urineKetoneSkippedAt)} used urine ketones, which cannot be compared with blood ketones. Enter the last blood-ketone value if you have one.`
+                          : 'Optional. Used to show whether ketones are falling since the last check.'
                     }
                     error={errorFor('previousKetones')}
                   >

@@ -73,6 +73,7 @@ last rapid-acting dose 180 minutes ago, fixed clock `2026-12-05T03:00:00.000Z`.
 | C-23c | C-23 | Ketones 1.2, previous 0.8, two doses given | Rising trend, urgent, dose withheld |
 | C-23d | C-23 | Ketones 1.2, previous 1.2, one dose given | No two-dose escalation; caution, give 2.00 U |
 | C-24 | C-23 | Ketones 0.3, two doses given | Normal ketones never trigger the two-dose rule; stable |
+| C-25a | C-25 | Small urine ketones, an older blood ketone exists but is not used, two doses given | Trend unknown (no fallback), urgent, planned dose withheld |
 
 ## Notes for reviewers
 
@@ -81,6 +82,10 @@ last rapid-acting dose 180 minutes ago, fixed clock `2026-12-05T03:00:00.000Z`.
   open question in the clinical review document.
 - The two-dose rule withholds further home dosing and escalates to urgent. Whether that is the
   right action for every age and insulin is open (Q-12).
+- The trend is a blood-ketone comparison and uses only the immediately preceding check.
+  If that check used urine ketones, the previous-ketone field stays empty, the trend is
+  unknown and an older blood reading is never substituted; whether a falling dipstick should
+  count is open (Q-13).
 - Dose records ("given" / "not given") are stored with each check but never alter triage,
   dose or monitoring. They exist so the clinician summary can distinguish a plan from an
   administration.

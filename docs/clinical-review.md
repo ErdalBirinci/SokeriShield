@@ -4,7 +4,7 @@
 clinical approval.**
 
 - Product: SokeriShield
-- Rule version: `1.2.0`
+- Rule version: `1.3.0`
 - Prepared: 2026-12-05
 - Clinical reviewer: _not assigned_
 - Sign-off: **none**
@@ -63,6 +63,7 @@ conditions. Tests are in `src/engine/rules.test.ts` unless stated otherwise.
 | C-22 | Optional emergency/team phone numbers are display-only and never change triage or dose | Product decision | `Profile`, `Action.contact` | "includes saved emergency contacts..." | _unassigned_ — UNREVIEWED |
 | C-23 | Raised ketones that have not fallen after two supplemental doses escalate to urgent and withhold further home dosing until clinical advice | S1, S2 | `resolveKetoneTrend`, `SUPPLEMENTAL_DOSE_ESCALATION_COUNT`, `NOT_FALLING_HOLD_REASON` in `src/engine/rules.ts` | golden cases C-23a–C-23d, C-24; property invariants | _unassigned_ — UNREVIEWED |
 | C-24 | Caregiver dose records (given / not given) are local records only; they never change triage, dose or monitoring | Product decision | `LogEntry.doseGiven`, `recordDoseGiven` in `src/lib/storage.ts`; clinician summary; history | `importValidation.test.ts`, `episodes.test.ts` | _unassigned_ — UNREVIEWED |
+| C-25 | Ketone trend compares like with like and uses only the immediately preceding check: a urine dipstick reading never feeds the trend, the previous-ketone field stays empty when the last check was urine, and an older blood-ketone reading is never substituted | Product decision (see Q-06, Q-11, Q-13) | trend guard in `assess`, `src/engine/rules.ts`; `recentEpisodeContext`, `src/lib/episodeHistory.ts` | golden case C-25a; "ketone trend measurement types" in `rules.test.ts`; `episodeHistory.test.ts` | _unassigned_ — UNREVIEWED |
 
 ## Open clinical questions
 
@@ -83,6 +84,7 @@ inventing a new threshold in code.
 | Q-10 | Which local emergency numbers and team-contact wording are appropriate outside the UK? | The app shows 112/911/999 generically and accepts optional numbers. | Display-only contacts. | Open — product + clinical |
 | Q-11 | Is a 0.1 mmol/L change the right threshold for calling ketones falling or rising, and should the two-dose rule rely on a previous reading at all? | Blood-ketone meters report one decimal place; a larger epsilon would hide real movement, a smaller one would react to rounding. | `KETONE_TREND_EPSILON = 0.1`; two doses with an unknown trend counts as not falling. | Open — clinical reviewer |
 | Q-12 | Should the app withhold a third supplemental dose when ketones have not fallen, or display the calculated dose with team-consult advice? | Withholding insulin is conservative, but DKA risk means the team may want a dose given while arranging review. | `canGiveNow = false`, planned dose shown, urgent triage, team/emergency action. | Open — clinical reviewer |
+| Q-13 | Should a falling urine-dipstick trend count towards the two-dose rule? | The app treats urine ketones as `unknown` for the trend and does not reach back to an older blood reading, so two doses with raised urine ketones always escalate and withhold a home dose. Dipsticks lag blood ketones, which may make this more conservative than intended. | Urine input always yields `ketoneTrend = 'unknown'` and the previous-ketone field stays empty; after two supplemental doses the plan is urgent with the dose withheld. | Open — clinical reviewer |
 
 ## Reviewer checklist
 
@@ -94,7 +96,7 @@ inventing a new threshold in code.
 - [ ] Pump site-failure and basal-continuation advice are confirmed.
 - [ ] Monitoring and fluid rules are confirmed for each age band.
 - [ ] High-dose confirmation and discrepancy warnings are accepted or changed.
-- [ ] Open questions Q-01–Q-12 are resolved or explicitly deferred with a safe default.
+- [ ] Open questions Q-01–Q-13 are resolved or explicitly deferred with a safe default.
 - [ ] The English copy has been read for clinical accuracy and plain-language clarity.
 - [ ] Rule version and review date are recorded.
 - [ ] The release decision is documented (approved / approved with conditions / rejected).
