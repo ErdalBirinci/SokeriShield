@@ -9,7 +9,7 @@
   --surface-2: #f7f3ec;
   --ink: #12201b;
   --ink-2: #2b3b34;
-  --muted: #66756e;
+  --muted: #626f68;
   --muted-2: #5f6f68;
   --line: #e7e0d4;
   --line-strong: #d6ccbb;
@@ -19,7 +19,7 @@
   --brand-deep: #0d2b23;
   --brand-soft: #e7f1ec;
   --brand-mist: #f0f6f2;
-  --amber: #a9650f;
+  --amber: #9c5c0d;
   --amber-soft: #fbf1df;
   --red: #a3342b;
   --red-deep: #8a241c;
@@ -1014,7 +1014,7 @@ ol {
 }
 
 .step-number {
-  color: var(--line-strong);
+  color: var(--muted);
   font-family: var(--font-serif);
   font-size: 15px;
   font-weight: 500;
@@ -1507,7 +1507,7 @@ ol {
   font-weight: 600;
   letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: rgba(248, 244, 234, 0.7);
+  color: rgba(248, 244, 234, 0.85);
 }
 
 .device-plan strong {
@@ -1775,7 +1775,7 @@ ol {
 }
 
 .footer-brand .logo-tag {
-  color: rgba(248, 244, 234, 0.45);
+  color: rgba(248, 244, 234, 0.55);
 }
 
 .footer-brand p {
@@ -1794,7 +1794,7 @@ ol {
 
 .footer-col h4 {
   margin-bottom: 6px;
-  color: rgba(248, 244, 234, 0.42);
+  color: rgba(248, 244, 234, 0.55);
   font-size: 10px;
   font-weight: 650;
   letter-spacing: 0.14em;
@@ -1820,7 +1820,7 @@ ol {
 
 .footer-bottom p {
   max-width: 520px;
-  color: rgba(248, 244, 234, 0.35);
+  color: rgba(248, 244, 234, 0.55);
   font-size: 10.5px;
   line-height: 1.65;
 }

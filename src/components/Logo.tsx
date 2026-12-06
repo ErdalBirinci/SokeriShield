@@ -27,7 +27,7 @@ export function LogoMark({ size = 34 }: { size?: number }) {
 
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
-    <a href="#/" className="logo" aria-label="SokeriShield home">
+    <a href="#/" className="logo">
       <LogoMark />
       <span className="logo-text">
         <span className="logo-name">SokeriShield</span>

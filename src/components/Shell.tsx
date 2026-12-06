@@ -157,6 +157,9 @@ export function SiteFooter({ variant }: { variant: 'landing' | 'app' }) {
             <a href="#safety">Safety model</a>
             <a href="#privacy">Privacy & offline</a>
             <a href="#/settings">Export or delete data</a>
+            <a href="https://erdalbirinci.github.io/SokeriLabs/" target="_blank" rel="noreferrer">
+              Sokeri Labs
+            </a>
           </div>
         </div>
         <div className="footer-bottom">
