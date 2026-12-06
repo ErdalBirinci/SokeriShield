@@ -373,8 +373,9 @@ export function Landing() {
               </div>
             </div>
             <p className="safety-foot">
-              Educational decision support only. Not a regulated medical device. Your diabetes
-              team’s written sick-day plan always takes precedence.
+              Educational decision support only. Not a regulated medical device — no CE mark under Regulation (EU) 2017/745, no UKCA mark, no FDA clearance — and the
+              supplemental units it calculates are dosing-related output, which most markets regulate as a
+              medical device. Your diabetes team’s written sick-day plan always takes precedence.
             </p>
           </div>
         </section>
