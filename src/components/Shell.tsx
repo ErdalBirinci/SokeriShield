@@ -109,8 +109,10 @@ export function SiteFooter({ variant }: { variant: 'landing' | 'app' }) {
       <footer className="app-footer">
         <div className="container app-footer-inner">
           <p>
-            SokeriShield is educational decision support, not a medical device. Follow your diabetes
-            team’s plan and call emergency services for DKA warning signs.
+            SokeriShield is educational decision support, not a certified medical device — no CE mark under Regulation (EU) 2017/745, no UKCA mark, no FDA clearance. The
+            supplemental units it calculates are dosing-related output, which most markets regulate as a
+            medical device, and its clinical review is still pending. Follow your diabetes team’s plan and
+            call emergency services for DKA warning signs.
           </p>
           <span className="app-footer-meta">Rule engine v{RULE_VERSION} · Offline-first</span>
         </div>
@@ -165,7 +167,8 @@ export function SiteFooter({ variant }: { variant: 'landing' | 'app' }) {
         <div className="footer-bottom">
           <p>
             © {new Date().getFullYear()} SokeriShield. Educational decision support only — not a
-            substitute for professional medical advice, diagnosis or treatment.
+            substitute for professional medical advice, diagnosis or treatment, and not a certified medical
+            device (no CE mark under Regulation (EU) 2017/745, no UKCA mark, no FDA clearance).
           </p>
           <p>
             Not affiliated with ISPAD, the NHS or NICE. In an emergency, call your local emergency

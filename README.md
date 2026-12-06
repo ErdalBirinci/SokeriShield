@@ -377,3 +377,10 @@ SokeriShield is educational decision support, not a medical device. It does not 
 and has not completed independent clinical review. Always follow the diabetes team's written
 sick-day plan. In an emergency, call the local emergency number. Not affiliated with ISPAD,
 the NHS or NICE.
+
+## Regulatory status
+
+Not a certified medical device: no CE mark under Regulation (EU) 2017/745, no UKCA mark, no FDA clearance, and no clinical evaluation has been
+published. It returns a sick-day disposition that can include a supplemental insulin dose. Software that supports a dosing decision is regulated as a medical device in the EU
+(MDR Annex VIII rule 11), the UK and the US, and this project has not been certified as one. The full
+position is at <https://erdalbirinci.github.io/SokeriLabs/disclaimer.html>.
