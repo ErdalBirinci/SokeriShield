@@ -1,5 +1,6 @@
-import { readFileSync } from 'node:fs';
+/// <reference types="vite/client" />
 import { describe, expect, it } from 'vitest';
+import formMarkdown from '../../docs/clinical-review/review-form.md?raw';
 import {
   KETONE_TREND_EPSILON,
   RED_FLAGS,
@@ -10,10 +11,11 @@ import {
 
 /**
  * The review form is the page a clinician signs, so it has to describe the engine
- * that is actually running. Quoting the constants from the code in a test is the
- * only way to know that the form has not silently drifted from the rules.
+ * that is running. Quoting the constants from the code is the only way to know the
+ * form has not silently drifted from the rules. The page is imported rather than
+ * read from disk because the app's typecheck has no Node types.
  */
-const form = readFileSync(new URL('../../docs/clinical-review/review-form.md', import.meta.url), 'utf8');
+const form = formMarkdown;
 
 describe('clinical review form', () => {
   it('names the rule version the reviewer is signing off', () => {
@@ -33,7 +35,13 @@ describe('clinical review form', () => {
   });
 
   it('covers every ketone band and every supplemental percentage', () => {
-    for (const band of ['normal below 0.6', 'mildly raised 0.6–0.9', 'raised 1.0–1.4', 'high\n1.5–2.9', '3.0 mmol/L and above']) {
+    for (const band of [
+      'normal below 0.6',
+      'mildly raised 0.6–0.9',
+      'raised 1.0–1.4',
+      'high\n1.5–2.9',
+      '3.0 mmol/L and above',
+    ]) {
       expect(form).toContain(band);
     }
     for (const percent of ['5–10%', '10%', '20%']) expect(form).toContain(percent);
@@ -42,7 +50,12 @@ describe('clinical review form', () => {
 
   it('cannot be approved by the maintainer alone', () => {
     expect(form).toContain('Nothing\nhere may be marked APPROVED by the maintainer');
-    for (const role of ['Paediatric diabetes clinician', 'Diabetes specialist nurse or educator', 'Product owner', 'Safety / quality reviewer']) {
+    for (const role of [
+      'Paediatric diabetes clinician',
+      'Diabetes specialist nurse or educator',
+      'Product owner',
+      'Safety / quality reviewer',
+    ]) {
       expect(form).toContain(role);
     }
   });
