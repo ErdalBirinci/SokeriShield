@@ -28,10 +28,18 @@ describe('dosing invariants', () => {
     for (const ketones of [0, 0.7, 1.2, 2.0, 3.5]) {
       for (const glucose of [3.2, 5.5, 12, 22, 30]) {
         const { dose } = run({ bloodKetoneMmol: ketones, glucoseMmol: glucose });
-        for (const value of [dose.unitsLow, dose.unitsHigh]) {
-          if (value === null) continue;
-          expect(Number.isFinite(value)).toBe(true);
-          expect(value).toBeGreaterThanOrEqual(0);
+        if (dose.available) {
+          // When a dose is offered, both bounds must be real numbers: a missing
+          // half of the range is what "available" is supposed to rule out.
+          expect(dose.unitsLow).not.toBeNull();
+          expect(dose.unitsHigh).not.toBeNull();
+          for (const value of [dose.unitsLow as number, dose.unitsHigh as number]) {
+            expect(Number.isFinite(value)).toBe(true);
+            expect(value).toBeGreaterThanOrEqual(0);
+          }
+        } else {
+          expect(dose.unitsLow).toBeNull();
+          expect(dose.unitsHigh).toBeNull();
         }
         if (dose.unitsLow !== null && dose.unitsHigh !== null) {
           expect(dose.unitsHigh).toBeGreaterThanOrEqual(dose.unitsLow);
@@ -88,15 +96,19 @@ describe('dosing invariants', () => {
   });
 
   it('4c — a large dose always demands confirmation', () => {
+    // 20% of a 120 U TDD is 24 U: the precondition is asserted, not assumed, so
+    // this test cannot pass by never reaching the guardrail.
     const { dose } = run(
       { bloodKetoneMmol: 2.0, glucoseMmol: 25 },
       { weightKg: 40, tddUnits: 120 },
     );
     expect(dose.available).toBe(true);
-    if ((dose.unitsHigh ?? 0) >= 20 || (dose.unitsHigh ?? 0) > 40 * 0.2) {
-      expect(dose.requiresConfirmation).toBe(true);
-      expect(dose.confirmationReason).toBeTruthy();
-    }
+    expect(dose.unitsHigh).not.toBeNull();
+    expect(dose.unitsHigh as number).toBeGreaterThanOrEqual(20);
+    expect(dose.requiresConfirmation).toBe(true);
+    expect(dose.confirmationReason).toMatch(/team/i);
+    // The guardrail is a request for confirmation, not a clamp: the dose stands.
+    expect(dose.unitsHigh as number).toBe(24);
   });
 
   it('5 — more ketones never mean less insulin', () => {
@@ -113,8 +125,12 @@ describe('dosing invariants', () => {
       ['pen', 0.5],
     ] as const) {
       const { dose } = run({ bloodKetoneMmol: 1.2, glucoseMmol: 19 }, { regimen });
-      for (const value of [dose.unitsLow, dose.unitsHigh]) {
-        if (value === null) continue;
+      // A raised-ketone case with a weight and a TDD always produces a dose; if it
+      // ever stops doing so, that is a finding, not a reason to skip the assertion.
+      expect(dose.available).toBe(true);
+      expect(dose.unitsLow).not.toBeNull();
+      expect(dose.unitsHigh).not.toBeNull();
+      for (const value of [dose.unitsLow as number, dose.unitsHigh as number]) {
         const remainder = Math.abs(value / step - Math.round(value / step));
         expect(remainder).toBeLessThan(1e-9);
       }
