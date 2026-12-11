@@ -32,10 +32,58 @@
         margin: 0;
         background: #faf8f4;
       }
+      .boot-hero {
+        box-sizing: border-box;
+        min-height: 100svh;
+        display: grid;
+        align-content: center;
+        gap: 14px;
+        max-width: 44rem;
+        margin: 0 auto;
+        padding: 48px 24px;
+        background: #faf8f4;
+        color: #1d211e;
+        font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+      }
+      .boot-kicker {
+        margin: 0;
+        color: #0b6b58;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .boot-hero h1 {
+        margin: 0;
+        font-size: clamp(2.1rem, 6vw, 3.4rem);
+        line-height: 1.05;
+        letter-spacing: -0.03em;
+      }
+      .boot-lede {
+        margin: 0;
+        max-width: 34rem;
+        color: #4c534d;
+        font-size: 1.05rem;
+        line-height: 1.55;
+      }
+      .boot-loading {
+        margin: 6px 0 0;
+        color: #767d76;
+        font-size: 0.85rem;
+      }
     </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot-hero">
+        <p class="boot-kicker">Sick-day support · Type 1 diabetes</p>
+        <h1>SokeriShield</h1>
+        <p class="boot-lede">
+          Turn glucose, ketones and total daily insulin dose into a clear, guideline-based sick-day plan.
+        </p>
+        <p class="boot-loading" role="status">Loading the app…</p>
+      </div>
+    </div>
     <noscript>
       SokeriShield needs JavaScript to run its clinical rule engine. The app works offline
       after the first visit.
