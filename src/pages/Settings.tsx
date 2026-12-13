@@ -762,8 +762,8 @@ export function Settings() {
               <SwitchRow
                 checked={prefs.focusMode}
                 onChange={(checked) => setPreference({ focusMode: checked })}
-                label="Start results in 3 a.m. mode"
-                hint="Shows the dose, the next check and the safety essentials only. You can switch back on any result."
+                label="Start results in Night view"
+                hint="Large, dim screen for night checks: shows the dose, the next check and the safety essentials only. You can switch back on any result."
               />
             </div>
             <p className="panel-note">

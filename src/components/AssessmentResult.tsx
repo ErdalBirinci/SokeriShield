@@ -132,6 +132,9 @@ export function AssessmentResultView({
 
   return (
     <div className={`result-view triage-${result.triage} ${focusMode ? 'is-focus' : ''}`}>
+      <p className="review-badge no-print" role="note">
+        <Icon name="alert" size={15} /> Not clinically reviewed — confirm with your team.
+      </p>
       <section className="triage-hero print-keep">
         <div className="triage-hero-top">
           <TriageBadge triage={result.triage} label={result.triageLabel} />
@@ -167,9 +170,10 @@ export function AssessmentResultView({
           className={`btn btn-secondary btn-small ${focusMode ? 'is-active' : ''}`}
           onClick={toggleFocusMode}
           aria-pressed={focusMode}
-          title="Show only the dose, the next check and the safety essentials."
+          title="Large, dim screen for night checks."
+          aria-label={focusMode ? 'Switch to full view' : 'Night view: large, dim screen for night checks'}
         >
-          <Icon name="sparkles" size={16} /> {focusMode ? 'Full view' : '3 a.m. mode'}
+          <Icon name="sparkles" size={16} /> {focusMode ? 'Full view' : 'Night view'}
         </button>
         <button
           type="button"
@@ -202,6 +206,27 @@ export function AssessmentResultView({
         </p>
       )}
 
+      <div className="result-sticky no-print" aria-label="Plan summary">
+        <div>
+          <span>Dose</span>
+          <strong>
+            {hasDose
+              ? `${withheld ? 'Hold · ' : ''}${formatRange(result.dose.unitsLow, result.dose.unitsHigh)}`
+              : 'None'}
+          </strong>
+        </div>
+        <div>
+          <span>Fluids</span>
+          <strong>
+            {result.fluids.mlPerHourLow}–{result.fluids.mlPerHourHigh} mL/h
+          </strong>
+        </div>
+        <div>
+          <span>Next check</span>
+          <strong>{formatClock(result.monitoring.nextCheckAt)}</strong>
+        </div>
+      </div>
+
       <div className="result-grid">
         <section className={`panel panel-dose ${withheld ? 'is-withheld' : ''}`}>
           <div className="panel-head">
@@ -213,6 +238,10 @@ export function AssessmentResultView({
               <Icon name="syringe" size={22} />
             </span>
           </div>
+
+          <p className="review-badge review-badge--dose" role="note">
+            <Icon name="alert" size={14} /> Not clinically reviewed — confirm with your team.
+          </p>
 
           {hasDose ? (
             <>

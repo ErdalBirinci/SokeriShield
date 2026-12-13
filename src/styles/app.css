@@ -3458,3 +3458,79 @@ input[type='number'] {
     display: block !important;
   }
 }
+
+/* Clinical-review status: visible in the flow and beside the dose. */
+.review-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 12px;
+  padding: 8px 11px;
+  border: 1px solid #e5c9a0;
+  border-radius: 999px;
+  background: var(--amber-soft);
+  color: #7a4708;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.result-view > .review-badge {
+  margin: 0 0 14px;
+}
+
+.review-badge--dose {
+  border-radius: 10px;
+  margin: 0 0 12px;
+}
+
+/* Keep the dose, fluids and recheck time in view on a long result page. */
+.result-sticky {
+  position: sticky;
+  top: calc(var(--header-height) + 8px);
+  z-index: 30;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 10px 13px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 253, 250, 0.94);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-sm);
+}
+
+.result-sticky div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.result-sticky span {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.result-sticky strong {
+  font-size: 13px;
+  color: var(--ink);
+}
+
+@media (max-width: 760px) {
+  .result-sticky {
+    gap: 6px;
+    padding: 8px 10px;
+  }
+  .result-sticky strong {
+    font-size: 12px;
+  }
+  .review-badge {
+    font-size: 12px;
+    padding: 7px 10px;
+  }
+}

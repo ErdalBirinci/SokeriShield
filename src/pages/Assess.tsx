@@ -420,6 +420,9 @@ export function Assess() {
             ? 'Read the dose, the fluids and the recheck time together. If anything changes, run a new check.'
             : 'Three short steps. The rule engine uses published paediatric sick-day guidance and never guesses a dose.'}
         </p>
+        <p className="review-badge" role="note">
+          <Icon name="alert" size={15} /> Not clinically reviewed — confirm with your team.
+        </p>
       </div>
 
       {!seesResult && lastResult && (
