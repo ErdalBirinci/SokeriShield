@@ -10,7 +10,7 @@
 
 [![CI](https://github.com/ErdalBirinci/SokeriShield/actions/workflows/ci.yml/badge.svg)](https://github.com/ErdalBirinci/SokeriShield/actions/workflows/ci.yml)
 [![Deploy to GitHub Pages](https://github.com/ErdalBirinci/SokeriShield/actions/workflows/pages.yml/badge.svg)](https://github.com/ErdalBirinci/SokeriShield/actions/workflows/pages.yml)
-[![License: not yet chosen](https://img.shields.io/badge/license-not%20chosen-lightgrey.svg)](#license)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 **Live app:** <https://erdalbirinci.github.io/SokeriShield/>
 
@@ -367,9 +367,8 @@ Complete the gates in [`docs/clinical-review.md`](docs/clinical-review.md):
 
 ## License
 
-No license has been chosen yet. Until one is added, the default copyright applies: the code is
-public for review and learning, but reuse and redistribution are not granted. Pick a license
-before accepting outside contributions.
+MIT. See [`LICENSE`](LICENSE). The code can be read, forked, reused and redistributed under the
+terms of that licence; the medical disclaimer still applies to any use.
 
 ## Disclaimer
 
