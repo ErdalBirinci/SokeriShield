@@ -5,6 +5,7 @@ import {
   formatRange,
   type AssessmentResult,
 } from '../engine';
+import { SOURCES_VERIFIED_AT } from '../content/protocol';
 
 export function buildSummaryText(result: AssessmentResult): string {
   const disposition = doseDisposition(result.dose);
@@ -63,7 +64,7 @@ export function buildSummaryText(result: AssessmentResult): string {
     ...result.redFlags.map((flag) => `- ${flag}`),
     '',
     'Educational decision support only. Follow your diabetes team’s plan. In an emergency, call your local emergency number.',
-    `Rule engine v${result.ruleVersion}`,
+    `Rule engine v${result.ruleVersion} · Sources checked ${SOURCES_VERIFIED_AT}`,
   ];
 
   return lines.join('\n');

@@ -9,6 +9,7 @@ import {
   type Action,
   type AssessmentResult,
 } from '../engine';
+import { SOURCES_VERIFIED_AT } from '../content/protocol';
 import { buildSummaryText, copyText } from '../lib/summary';
 import { loadDoseRecord, recordDoseGiven } from '../lib/storage';
 import { loadPreferences, updatePreferences } from '../lib/preferences';
@@ -557,9 +558,9 @@ export function AssessmentResultView({
           ))}
         </ul>
         <p className="care-plan-foot">
-          Educational decision support, not a medical device. Independent clinical review is
-          pending. Follow your diabetes team’s written sick-day plan and call emergency services
-          for red flags.
+          Rule engine v{result.ruleVersion} · Sources checked {SOURCES_VERIFIED_AT}. Educational
+          decision support, not a medical device. Independent clinical review is pending. Follow
+          your diabetes team’s written sick-day plan and call emergency services for red flags.
         </p>
       </section>
 

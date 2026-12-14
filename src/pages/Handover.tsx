@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { RED_FLAGS } from '../engine';
+import { RED_FLAGS, RULE_VERSION } from '../engine';
 import { Icon } from '../components/Icon';
-import { PROTOCOL_TABLE } from '../content/protocol';
+import { PROTOCOL_TABLE, SOURCES_VERIFIED_AT } from '../content/protocol';
 import { buildHandoverSheet } from '../lib/handover';
 import { formatLogDate, loadLogs, loadProfile } from '../lib/storage';
 import { copyText } from '../lib/summary';
@@ -203,9 +203,10 @@ export function Handover() {
         </div>
 
         <p className="handover-foot">
-          Educational decision support only, not a medical device. It has not completed independent
-          clinical review. The child’s written sick-day plan and diabetes team take precedence. In an
-          emergency, call the local emergency number.
+          Rule engine v{RULE_VERSION} · Sources checked {SOURCES_VERIFIED_AT}. Educational decision
+          support only, not a medical device. It has not completed independent clinical review. The
+          child’s written sick-day plan and diabetes team take precedence. In an emergency, call the
+          local emergency number.
         </p>
       </article>
     </div>
