@@ -67,7 +67,7 @@ export const FAQS = [
   },
   {
     q: 'Which guidelines is the rule engine based on?',
-    a: 'The ISPAD 2022 sick-day management chapter, NHS/ACDC sick-day rules for children and young people, and NICE NG18. The exact bands and sources are listed in Learn and in each result’s “Why this plan” trace.',
+    a: 'The ISPAD 2022 sick-day management chapter, the ACDC sick-day rules for children and young people (version 6, 2026), and NICE NG18. The exact bands and sources are listed in Learn and in each result’s “Why this plan” trace.',
   },
   {
     q: 'Why does it need weight or total daily dose?',
@@ -91,7 +91,7 @@ export const FAQS = [
   },
   {
     q: 'How current is the protocol?',
-    a: 'Rule engine v1.3.0 was mapped to ISPAD 2022, NHS/ACDC sick-day rules and NICE NG18 in December 2026. That mapping is not independent clinical sign-off: review is still pending. The version and source verification date are shown in Settings and on every printed summary.',
+    a: 'Rule engine v1.3.0 was mapped to ISPAD 2022, the ACDC sick-day rules and NICE NG18 in December 2026. That mapping is not independent clinical sign-off: review is still pending. The version and source verification date are shown in Settings and on every printed summary.',
   },
 ];
 

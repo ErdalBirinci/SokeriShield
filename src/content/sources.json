@@ -1,5 +1,5 @@
 {
-  "verifiedAt": "2026-12-05",
+  "verifiedAt": "2026-12-14",
   "maxAgeDays": 365,
   "sources": [
     {
@@ -11,11 +11,11 @@
       "published": 2022
     },
     {
-      "id": "nhs-acdc",
-      "label": "NHS / ACDC sick-day rules",
-      "detail": "Association of Children’s Diabetes Clinicians and BSPED sick-day rules for children and young people with type 1 diabetes, including ketone-based supplemental insulin tables.",
-      "url": "https://www.ruh.nhs.uk/patients/patient_information/DIA006_Sick_Day_Management.pdf",
-      "published": 2020
+      "id": "acdc-sick-day",
+      "label": "ACDC sick-day rules (version 6, 2026)",
+      "detail": "Association of Children’s Diabetes Clinicians, with BSPED and the National Children and Young People’s Diabetes Network. Management of Type 1 Diabetes Mellitus during illness in children and young people under 18 years (Sick Day Rules), version 6, July 2026, including ketone-based supplemental insulin tables.",
+      "url": "https://www.a-c-d-c.org/wp-content/uploads/2026/07/Management-of-Type-1-Diabetes-Mellitus-During-Illness-in-Children-and-Young-People-under-18-years-Sick-Day-Rules_2026-1.pdf",
+      "published": 2026
     },
     {
       "id": "nice-ng18",

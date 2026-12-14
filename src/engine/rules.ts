@@ -76,7 +76,7 @@ const SOURCES = {
   ispad:
     'ISPAD Clinical Practice Consensus Guidelines 2022: Sick day management in children and adolescents with diabetes (Phelan et al., Pediatric Diabetes 23:912–925)',
   nhs:
-    'NHS / ACDC sick-day rules for children and young people with type 1 diabetes (BSPED, National Children and Young People’s Diabetes Network)',
+    'Association of Children’s Diabetes Clinicians: sick-day rules for children and young people with type 1 diabetes, version 6, 2026 (BSPED, National Children and Young People’s Diabetes Network)',
   nice: 'NICE NG18: Diabetes (type 1 and type 2) in children and young people',
 };
 

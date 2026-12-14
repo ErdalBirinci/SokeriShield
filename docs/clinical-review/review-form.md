@@ -28,7 +28,7 @@ Each row of the traceability matrix cites a section of one of these. Tick only w
 in the source text, not what the matrix claims it says.
 
 - [ ] ISPAD 2022 sick-day management in children and adolescents (Phelan et al.)
-- [ ] NHS / ACDC sick-day rules (BSPED, National Children and Young People's Diabetes Network)
+- [ ] ACDC sick-day rules, version 6, 2026 (BSPED, National Children and Young People's Diabetes Network)
 - [ ] NICE NG18, diabetes in children and young people
 - Source section or page you used for the ketone thresholds:
 - Source section or page you used for the supplemental-dose percentages:

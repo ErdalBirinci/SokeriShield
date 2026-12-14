@@ -793,7 +793,7 @@ export function Settings() {
               </div>
               <div>
                 <dt>Guidance</dt>
-                <dd>ISPAD 2022 · NHS/ACDC · NICE NG18</dd>
+                <dd>ISPAD 2022 · ACDC v6 · NICE NG18</dd>
               </div>
               <div>
                 <dt>Sources verified</dt>

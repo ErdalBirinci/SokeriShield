@@ -256,7 +256,7 @@ export function Landing() {
             </div>
             <p className="how-note">
               <Icon name="info" size={15} /> Same inputs, same output — every time. Rule engine
-              v1.1.0, mapped to ISPAD 2022 and NHS/ACDC sick-day rules; clinical review pending.
+              v1.1.0, mapped to ISPAD 2022 and the ACDC sick-day rules; clinical review pending.
             </p>
           </div>
         </section>
@@ -487,7 +487,7 @@ export function Landing() {
               <Icon name="info" size={16} />
               <p>
                 <strong>Rule engine v1.1.0</strong> · Prepared December 2026 against ISPAD 2022,
-                NHS/ACDC sick-day rules and NICE NG18. Independent clinical review is pending.
+                the ACDC sick-day rules and NICE NG18. Independent clinical review is pending.
                 This app is educational decision support, not a regulated medical device.
               </p>
             </div>

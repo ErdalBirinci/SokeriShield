@@ -143,12 +143,8 @@ export function SiteFooter({ variant }: { variant: 'landing' | 'app' }) {
             <a href="https://doi.org/10.1111/pedi.13415" target="_blank" rel="noreferrer">
               ISPAD 2022
             </a>
-            <a
-              href="https://www.ruh.nhs.uk/patients/patient_information/DIA006_Sick_Day_Management.pdf"
-              target="_blank"
-              rel="noreferrer"
-            >
-              NHS sick-day rules
+            <a href="https://www.a-c-d-c.org/wp-content/uploads/2026/07/Management-of-Type-1-Diabetes-Mellitus-During-Illness-in-Children-and-Young-People-under-18-years-Sick-Day-Rules_2026-1.pdf" target="_blank" rel="noreferrer">
+              ACDC sick-day rules
             </a>
             <a href="https://www.nice.org.uk/guidance/ng18" target="_blank" rel="noreferrer">
               NICE NG18

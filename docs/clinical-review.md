@@ -22,7 +22,7 @@ sick-day expertise before any real-world use.
 | ID | Source | Link |
 | --- | --- | --- |
 | S1 | ISPAD Clinical Practice Consensus Guidelines 2022: Sick day management in children and adolescents with diabetes (Phelan et al., Pediatric Diabetes 23:912–925) | https://doi.org/10.1111/pedi.13415 |
-| S2 | NHS / ACDC sick-day rules for children and young people with type 1 diabetes (BSPED / National Children and Young People's Diabetes Network) | https://www.ruh.nhs.uk/patients/patient_information/DIA006_Sick_Day_Management.pdf |
+| S2 | Association of Children’s Diabetes Clinicians: Management of Type 1 Diabetes Mellitus during illness in children and young people under 18 years (Sick Day Rules), version 6, July 2026 (BSPED / National Children and Young People's Diabetes Network) | https://www.a-c-d-c.org/wp-content/uploads/2026/07/Management-of-Type-1-Diabetes-Mellitus-During-Illness-in-Children-and-Young-People-under-18-years-Sick-Day-Rules_2026-1.pdf |
 | S3 | NICE NG18: Diabetes (type 1 and type 2) in children and young people | https://www.nice.org.uk/guidance/ng18 |
 
 The app's rationale strings cite S1–S3 at document level. Page/section-level citations and
