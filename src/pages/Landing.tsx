@@ -1,7 +1,7 @@
 import { Icon } from '../components/Icon';
 import { SiteFooter, SiteHeader } from '../components/Shell';
 import { FAQS, PROTOCOL_NOTES, PROTOCOL_TABLE, SAFETY_LIMITS, SOURCES } from '../content/protocol';
-import { RED_FLAGS } from '../engine';
+import { RED_FLAGS, RULE_VERSION } from '../engine';
 
 function HeroMockup() {
   return (
@@ -255,8 +255,9 @@ export function Landing() {
               ))}
             </div>
             <p className="how-note">
-              <Icon name="info" size={15} /> Same inputs, same output — every time. Rule engine
-              v1.1.0, mapped to ISPAD 2022 and the ACDC sick-day rules; clinical review pending.
+              <Icon name="info" size={15} /> Same inputs, same output — every time. Rule engine{' '}
+              v{RULE_VERSION}, mapped to ISPAD 2022 and the ACDC sick-day rules; clinical review
+              pending.
             </p>
           </div>
         </section>
@@ -486,7 +487,7 @@ export function Landing() {
             <div className="evidence-note">
               <Icon name="info" size={16} />
               <p>
-                <strong>Rule engine v1.1.0</strong> · Prepared December 2026 against ISPAD 2022,
+                <strong>Rule engine v{RULE_VERSION}</strong> · Prepared December 2026 against ISPAD 2022,
                 the ACDC sick-day rules and NICE NG18. Independent clinical review is pending.
                 This app is educational decision support, not a regulated medical device.
               </p>
